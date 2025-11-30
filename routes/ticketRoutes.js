@@ -42,6 +42,9 @@ const markPaidHandler = async (req, res, next) => {
 // List tickets (staff/admin)
 router.get('/', protect, staff, getTickets);
 
+// Lấy vé theo token (không cần userId)
+router.get('/me', protect, ticketController.getMyTickets);
+
 router.post(
   '/book',
   [
