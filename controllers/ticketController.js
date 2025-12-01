@@ -290,7 +290,7 @@ exports.getTickets = async (req, res, next) => {
       .populate('movie', 'title posterUrl')
       .populate('theater', 'name')
       .populate('room', 'name')
-      .populate('user', 'name email')
+      .populate('user', 'name email phone')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(parseInt(limit))
@@ -436,23 +436,26 @@ exports.cancelTicket = async (req, res, next) => {
       });
     }
 
-    // Với user thường: không cho hủy trong vòng 2 giờ trước giờ chiếu
-    // Với admin/staff: bỏ qua giới hạn thởi gian
-    const schedule = await Schedule.findById(ticket.scheduleId).lean();
-    try {
-      if (schedule && schedule.startTime && !isAdminOrStaff) {
-        const hoursUntilShow = (new Date(schedule.startTime) - new Date()) / (1000 * 60 * 60);
-        if (hoursUntilShow < 2) {
-          return res.status(400).json({
-            success: false,
-            message: 'Không thể hủy vé trong vòng 2 giờ trước giờ chiếu'
-          });
+    // Với vé pending: luôn cho phép user hủy, không giới hạn thời gian
+    // Với vé đã xác nhận (confirmed): giữ rule không cho hủy trong vòng 2 giờ trước giờ chiếu
+    if (ticket.status === 'confirmed') {
+      const schedule = await Schedule.findById(ticket.scheduleId).lean();
+      try {
+        if (schedule && schedule.startTime && !isAdminOrStaff) {
+          const hoursUntilShow = (new Date(schedule.startTime) - new Date()) / (1000 * 60 * 60);
+          if (hoursUntilShow < 2) {
+            return res.status(400).json({
+              success: false,
+              message: 'Không thể hủy vé trong vòng 2 giờ trước giờ chiếu'
+            });
+          }
         }
+      } catch (e) {
+        // ignore schedule parsing errors for admin
+        if (!isAdminOrStaff) return next(e);
       }
-    } catch (e) {
-      // ignore schedule parsing errors for admin
-      if (!isAdminOrStaff) return next(e);
     }
+
     ticket.status = 'cancelled';
     ticket.cancelledAt = new Date();
     ticket.cancelledBy = requesterId || null;

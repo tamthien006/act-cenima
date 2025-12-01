@@ -1,5 +1,6 @@
 const Payment = require('../models/Payment');
 const Ticket = require('../models/Ticket');
+const Schedule = require('../models/Schedule');
 const { validationResult } = require('express-validator');
 exports.processPayment = async (req, res, next) => {
 const session = await Payment.startSession();
@@ -171,128 +172,156 @@ next(err);
 }
 };
 exports.getPaymentById = async (req, res, next) => {
-try {
-const payment = await Payment.findById(req.params.id)
-.populate('userId', 'name email')
-.populate({
-path: 'ticketId',
-select: 'movieId scheduleId seats combos',
-populate: [
-{ path: 'movieId', select: 'title posterUrl' },
-{ path: 'scheduleId', select: 'startTime endTime' }
-]
-});
-if (!payment) {
-return res.status(404).json({
-success: false,
-message: 'Payment not found'
-});
-}
-if (payment.userId._id.toString() !== req.user.id && req.user.role !== 'admin') {
-return res.status(403).json({
-success: false,
-message: 'Not authorized to view this payment'
-});
-}
-const formattedPayment = {
-_id: payment._id,
-amount: payment.amount,
-currency: payment.currency,
-status: payment.status,
-paymentMethod: payment.paymentMethod,
-paidAt: payment.paidAt,
-user: payment.userId,
-ticket: {
-_id: payment.ticketId._id,
-movie: payment.ticketId.movieId,
-schedule: payment.ticketId.scheduleId,
-seats: payment.ticketId.seats,
-combos: payment.ticketId.combos
-},
-paymentDetails: {
-cardNumber: req.user.role === 'admin' ? 
-payment.paymentDetails.cardNumber : 
-payment.paymentDetails.cardNumber?.replace(/\d(?=\d{4})/g, '*'),
-...Object.fromEntries(
-Object.entries(payment.paymentDetails)
-.filter(([key]) => key !== 'cardNumber' && key !== 'cvv' && key !== 'expiryDate')
-)
-}
+  try {
+    const payment = await Payment.findById(req.params.id)
+      .populate('userId', 'name email')
+      .populate({
+        path: 'ticketId',
+        select: 'movieId scheduleId seats combos',
+        populate: [
+          { path: 'movieId', select: 'title posterUrl' },
+          { path: 'scheduleId', select: 'startTime endTime' }
+        ]
+      });
+    if (!payment) {
+      return res.status(404).json({
+        success: false,
+        message: 'Payment not found'
+      });
+    }
+    if (payment.userId._id.toString() !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Not authorized to view this payment'
+      });
+    }
+    const formattedPayment = {
+      _id: payment._id,
+      amount: payment.amount,
+      currency: payment.currency,
+      status: payment.status,
+      paymentMethod: payment.paymentMethod,
+      paidAt: payment.paidAt,
+      user: payment.userId,
+      ticket: {
+        _id: payment.ticketId._id,
+        movie: payment.ticketId.movieId,
+        schedule: payment.ticketId.scheduleId,
+        seats: payment.ticketId.seats,
+        combos: payment.ticketId.combos
+      },
+      paymentDetails: {
+        cardNumber: req.user.role === 'admin'
+          ? payment.paymentDetails.cardNumber
+          : payment.paymentDetails.cardNumber?.replace(/\d(?=\d{4})/g, '*'),
+        ...Object.fromEntries(
+          Object.entries(payment.paymentDetails)
+            .filter(([key]) => key !== 'cardNumber' && key !== 'cvv' && key !== 'expiryDate')
+        )
+      }
+    };
+    return res.status(200).json({
+      success: true,
+      data: formattedPayment
+    });
+  } catch (err) {
+    return next(err);
+  }
 };
-res.status(200).json({
-success: true,
-data: formattedPayment
-});
-} catch (err) {
-next(err);
-}
-};
+
 exports.processRefund = async (req, res, next) => {
-const session = await Payment.startSession();
-session.startTransaction();
-try {
-const { reason } = req.body;
-const payment = await Payment.findById(req.params.id).session(session);
-if (!payment) {
-await session.abortTransaction();
-session.endSession();
-return res.status(404).json({
-success: false,
-message: 'Payment not found'
-});
-}
-if (payment.status !== 'completed') {
-await session.abortTransaction();
-session.endSession();
-return res.status(400).json({
-success: false,
-message: `Payment is ${payment.status} and cannot be refunded`
-});
-}
-const ticket = await Ticket.findById(payment.ticketId).session(session);
-if (!ticket) {
-await session.abortTransaction();
-session.endSession();
-return res.status(404).json({
-success: false,
-message: 'Ticket not found'
-});
-}
-const schedule = await Schedule.findById(ticket.scheduleId).session(session);
-const hoursUntilShow = (schedule.startTime - new Date()) / (1000 * 60 * 60);
-if (hoursUntilShow < 2) {
-await session.abortTransaction();
-session.endSession();
-return res.status(400).json({
-success: false,
-message: 'Cannot refund ticket within 2 hours of showtime'
-});
-}
-payment.status = 'refunded';
-payment.refundedAt = new Date();
-payment.refundReason = reason || 'Requested by admin';
-payment.refundedBy = req.user.id;
-ticket.status = 'refunded';
-ticket.cancelledAt = new Date();
-ticket.cancelledBy = req.user.id;
-await payment.save({ session });
-await ticket.save({ session });
-await session.commitTransaction();
-session.endSession();
-res.status(200).json({
-success: true,
-data: {
-paymentId: payment._id,
-amount: payment.amount,
-status: payment.status,
-refundedAt: payment.refundedAt,
-ticketId: ticket._id
-},
-message: 'Refund processed successfully. The amount will be credited back within 5-7 business days.'
-});
-} catch (err) {
-await session.abortTransaction();
-session.endSession();
-next(err);
-}
+  const session = await Payment.startSession();
+  session.startTransaction();
+  try {
+    const { reason } = req.body;
+    const reasonText = (reason || '').trim();
+    if (!reasonText) {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(400).json({
+        success: false,
+        message: 'Lý do hoàn tiền là bắt buộc'
+      });
+    }
+
+    const payment = await Payment.findById(req.params.id).session(session);
+    if (!payment) {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(404).json({
+        success: false,
+        message: 'Payment not found'
+      });
+    }
+    if (payment.status !== 'completed') {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(400).json({
+        success: false,
+        message: `Payment is ${payment.status} and cannot be refunded`
+      });
+    }
+
+    const ticket = await Ticket.findById(payment.ticketId).session(session);
+    if (!ticket) {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(404).json({
+        success: false,
+        message: 'Ticket not found'
+      });
+    }
+
+    // Không cho hoàn tiền nếu vé đã bị hủy/đã hoàn tiền trước đó
+    if (['cancelled', 'refunded'].includes(ticket.status)) {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(400).json({
+        success: false,
+        message: 'Vé đã bị hủy hoặc hoàn tiền, không thể hoàn tiền thêm lần nữa'
+      });
+    }
+
+    const schedule = await Schedule.findById(ticket.scheduleId).session(session);
+    const hoursUntilShow = (schedule.startTime - new Date()) / (1000 * 60 * 60);
+    if (hoursUntilShow < 2) {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot refund ticket within 2 hours of showtime'
+      });
+    }
+
+    payment.status = 'refunded';
+    payment.refundedAt = new Date();
+    payment.refundReason = reasonText || 'Requested by admin';
+    payment.refundedBy = req.user.id;
+
+    ticket.status = 'refunded';
+    ticket.cancellationReason = reasonText;
+    ticket.cancelledAt = new Date();
+    ticket.cancelledBy = req.user.id;
+
+    await payment.save({ session });
+    await ticket.save({ session });
+    await session.commitTransaction();
+    session.endSession();
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        paymentId: payment._id,
+        amount: payment.amount,
+        status: payment.status,
+        refundedAt: payment.refundedAt,
+        ticketId: ticket._id
+      },
+      message: 'Refund processed successfully. The amount will be credited back within 5-7 business days.'
+    });
+  } catch (err) {
+    await session.abortTransaction();
+    session.endSession();
+    return next(err);
+  }
 };

@@ -8,12 +8,22 @@ const { validationResult } = require('express-validator');
 exports.getActivePromotions = async (req, res, next) => {
   try {
     const currentDate = new Date();
-    
-    const promotions = await Promotion.find({
+    const { applicableTo } = req.query || {};
+
+    const query = {
       isActive: true,
       startDate: { $lte: currentDate },
       endDate: { $gte: currentDate }
-    }).sort({ startDate: 1 });
+    };
+    if (applicableTo) {
+      query.$or = [
+        { 'metadata.category': applicableTo },
+        { applicableTo: applicableTo },
+        { 'applicableTo.category': applicableTo }
+      ];
+    }
+
+    const promotions = await Promotion.find(query).sort({ startDate: 1 });
 
     res.status(200).json({
       success: true,
@@ -26,35 +36,49 @@ exports.getActivePromotions = async (req, res, next) => {
 };
 
 exports.getPromotions = async (req, res, next) => {
-try {
-const { status, type, page = 1, limit = 10 } = req.query;
-const query = {};
-if (status) {
-query.status = status;
-} else {
-query.status = 'active';
-query.startDate = { $lte: new Date() };
-query.endDate = { $gte: new Date() };
-}
-if (type) {
-query.type = type;
-}
-const promotions = await Promotion.find(query)
-.sort({ startDate: -1, createdAt: -1 })
-.limit(limit * 1)
-.skip((page - 1) * limit);
-const count = await Promotion.countDocuments(query);
-res.status(200).json({
-success: true,
-count: promotions.length,
-total: count,
-totalPages: Math.ceil(count / limit),
-currentPage: parseInt(page),
-data: promotions
-});
-} catch (err) {
-next(err);
-}
+  try {
+    const { status, type, applicableTo, page = 1, limit = 10 } = req.query;
+
+    const now = new Date();
+    const query = {};
+    if (type) query.type = type;
+    if (applicableTo) {
+      query.$or = [
+        { 'metadata.category': applicableTo },
+        { applicableTo: applicableTo },
+        { 'applicableTo.category': applicableTo }
+      ];
+    }
+
+    if (status && status !== 'all') {
+      if (status === 'active') {
+        query.isActive = true;
+        query.startDate = { $lte: now };
+        query.endDate = { $gte: now };
+      } else if (status === 'expired') {
+        query.endDate = { $lt: now };
+      } else if (status === 'upcoming') {
+        query.startDate = { $gt: now };
+      }
+    }
+    const pageNum = parseInt(page);
+    const lim = parseInt(limit);
+    const promotions = await Promotion.find(query)
+      .sort({ startDate: -1, createdAt: -1 })
+      .limit(lim)
+      .skip((pageNum - 1) * lim);
+    const count = await Promotion.countDocuments(query);
+    res.status(200).json({
+      success: true,
+      count: promotions.length,
+      total: count,
+      totalPages: Math.ceil(count / lim),
+      currentPage: pageNum,
+      data: promotions
+    });
+  } catch (err) {
+    next(err);
+  }
 };
 
 exports.getPromotionById = async (req, res, next) => {
@@ -76,57 +100,84 @@ next(err);
 };
 
 exports.createPromotion = async (req, res, next) => {
-try {
-const errors = validationResult(req);
-if (!errors.isEmpty()) {
-return res.status(400).json({ 
-success: false,
-errors: errors.array() 
-});
-}
-const promotion = await Promotion.create(req.body);
-res.status(201).json({
-success: true,
-data: promotion
-});
-} catch (err) {
-next(err);
-}
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ success: false, errors: errors.array() });
+    }
+    // Chuẩn hóa payload
+    const body = { ...req.body };
+
+    if (!body.type && body.discountType) {
+      body.type = body.discountType === 'percentage' ? 'percent' : body.discountType;
+    }
+    if (typeof body.value === 'undefined' && typeof body.discountValue !== 'undefined') {
+      body.value = body.discountValue;
+    }
+    if (typeof body.minOrderAmount === 'undefined' && typeof body.minPurchase !== 'undefined') {
+      body.minOrderAmount = body.minPurchase;
+    }
+    if (typeof body.maxUses === 'undefined' && typeof body.usageLimit !== 'undefined' && body.usageLimit !== 'unlimited') {
+      body.maxUses = Number(body.usageLimit) || undefined;
+    }
+    // Map applicableTo (string) -> metadata.category để lưu ổn định
+    if (typeof body.applicableTo === 'string' && body.applicableTo.trim()) {
+      body.metadata = body.metadata || {};
+      body.metadata.category = body.applicableTo.trim();
+    }
+
+    if (req.user && req.user.id) {
+      body.createdBy = body.createdBy || req.user.id;
+      body.updatedBy = req.user.id;
+    }
+    const promotion = await Promotion.create(body);
+    res.status(201).json({ success: true, data: promotion });
+  } catch (err) {
+    next(err);
+  }
 };
 
 exports.updatePromotion = async (req, res, next) => {
-try {
-const errors = validationResult(req);
-if (!errors.isEmpty()) {
-return res.status(400).json({ 
-success: false,
-errors: errors.array() 
-});
-}
-let promotion = await Promotion.findById(req.params.id);
-if (!promotion) {
-return res.status(404).json({
-success: false,
-message: 'Promotion not found'
-});
-}
-if (req.body.code && req.body.code !== promotion.code) {
-return res.status(400).json({
-success: false,
-message: 'Promotion code cannot be changed'
-});
-}
-promotion = await Promotion.findByIdAndUpdate(req.params.id, req.body, {
-new: true,
-runValidators: true
-});
-res.status(200).json({
-success: true,
-data: promotion
-});
-} catch (err) {
-next(err);
-}
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ success: false, errors: errors.array() });
+    }
+    let promotion = await Promotion.findById(req.params.id);
+    if (!promotion) {
+      return res.status(404).json({ success: false, message: 'Promotion not found' });
+    }
+    if (req.body.code && req.body.code !== promotion.code) {
+      return res.status(400).json({ success: false, message: 'Promotion code cannot be changed' });
+    }
+    const update = { ...req.body };
+
+    if (!update.type && update.discountType) {
+      update.type = update.discountType === 'percentage' ? 'percent' : update.discountType;
+    }
+    if (typeof update.value === 'undefined' && typeof update.discountValue !== 'undefined') {
+      update.value = update.discountValue;
+    }
+    if (typeof update.minOrderAmount === 'undefined' && typeof update.minPurchase !== 'undefined') {
+      update.minOrderAmount = update.minPurchase;
+    }
+    if (typeof update.maxUses === 'undefined' && typeof update.usageLimit !== 'undefined' && update.usageLimit !== 'unlimited') {
+      update.maxUses = Number(update.usageLimit) || undefined;
+    }
+    // Map applicableTo (string) -> metadata.category
+    if (typeof update.applicableTo === 'string' && update.applicableTo.trim()) {
+      update.metadata = update.metadata || {};
+      update.metadata.category = update.applicableTo.trim();
+    }
+
+    if (req.user && req.user.id) {
+      update.updatedBy = req.user.id;
+    }
+    promotion = await Promotion.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
+    res.status(200).json({ success: true, data: promotion });
+  } catch (err) {
+    next(err);
+  }
 };
 
 exports.deletePromotion = async (req, res, next) => {

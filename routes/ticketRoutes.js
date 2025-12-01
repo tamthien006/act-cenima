@@ -70,7 +70,17 @@ const updateStatusHandler = async (req, res, next) => {
     if (!ticket) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy vé' });
     }
+
+    // Không cho chỉnh sửa trạng thái nếu vé đã hủy / hoàn tiền / hết hạn
+    if (['cancelled', 'refunded', 'expired'].includes(String(ticket.status || '').toLowerCase())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Vé đã ở trạng thái cuối (đã hủy / hoàn tiền / hết hạn), không thể sửa thêm'
+      });
+    }
+
     ticket.status = status;
+
     if (status === 'confirmed') {
       ticket.paymentStatus = 'completed';
       ticket.payment = ticket.payment || {};
