@@ -11,7 +11,6 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 
 import org.json.JSONObject;
-import com.google.gson.Gson;
 
 import java.util.List;
 import java.util.Locale;
@@ -36,7 +35,6 @@ public class MembershipActivity extends AppCompatActivity {
         TextView tvTier = findViewById(R.id.tvTier);
         TextView tvPoints = findViewById(R.id.tvPoints);
         TextView tvSpent = findViewById(R.id.tvSpent);
-        TextView tvUserId = findViewById(R.id.tvUserId);
         TextView tvNext = findViewById(R.id.tvNextTierProgress);
         ProgressBar progress = findViewById(R.id.progressTier);
         LinearLayout historyContainer = findViewById(R.id.historyContainer);
@@ -57,12 +55,6 @@ public class MembershipActivity extends AppCompatActivity {
         if (tvTier != null) tvTier.setText(formatTier(tier));
         if (tvPoints != null) tvPoints.setText(String.format("%s điểm", formatNumber(points)));
         if (tvSpent != null) tvSpent.setText(String.format("Tổng chi tiêu: %s₫", formatNumber(totalSpent)));
-
-        // Show userId from local session (fallback while waiting API)
-        try {
-            String uidLocal = new UserSession(this).getUserId();
-            if (tvUserId != null) tvUserId.setText(uidLocal != null ? ("ID: " + uidLocal) : "ID: --");
-        } catch (Exception ignore) {}
 
         long nextThreshold = nextTierThreshold(totalSpent);
         int pct = 100;
@@ -87,14 +79,10 @@ public class MembershipActivity extends AppCompatActivity {
                     long spent = d.get("totalSpent") instanceof Number ? ((Number) d.get("totalSpent")).longValue() : 0;
                     String next = d.get("nextTier") != null ? String.valueOf(d.get("nextTier")) : null;
                     long needMore = d.get("needMore") instanceof Number ? ((Number) d.get("needMore")).longValue() : 0;
-                    String uid = d.get("userId") != null ? String.valueOf(d.get("userId")) : null;
 
                     if (tvTier != null) tvTier.setText(formatTier(t));
                     if (tvPoints != null) tvPoints.setText(String.format(Locale.getDefault(), "%s điểm", formatNumber(pts)));
                     if (tvSpent != null) tvSpent.setText(String.format(Locale.getDefault(), "Tổng chi tiêu: %s₫", formatNumber(spent)));
-                    if (tvUserId != null && uid != null && !uid.isEmpty()) tvUserId.setText("ID: " + uid);
-                    // Save fresh snapshot per-user
-                    try { MembershipStore.saveSnapshot(MembershipActivity.this, new Gson().toJson(d)); } catch (Exception ignore) {}
                     int p = 100;
                     if (next != null && needMore > 0) {
                         long target = spent + needMore;
