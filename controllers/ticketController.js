@@ -14,76 +14,12 @@ const mongoose = require('mongoose');
 
 const { validationResult } = require('express-validator');
 
-// @desc    Get ticket detail by id (owner/admin/staff)
-// @route   GET /api/v1/tickets/:id
-// @access  Private
-exports.getTicketById = async (req, res, next) => {
-  try {
-    const id = req.params.id;
-    const ticket = await Ticket.findById(id)
-      .setOptions({ strictPopulate: false })
-      .populate('movie', 'title posterUrl poster')
-      .populate('theater', 'name')
-      .populate('room', 'name')
-      .lean();
-    if (!ticket) {
-      return res.status(404).json({ success: false, message: 'Không tìm thấy vé' });
-    }
-    const ownerId = String(ticket.user || ticket.userId || '');
-    const requester = req.user || {};
-    const requesterId = String(requester.id || requester._id || '');
-    const isAdminOrStaff = ['admin', 'staff'].includes(requester.role);
-    if (ownerId && ownerId !== requesterId && !isAdminOrStaff) {
-      return res.status(403).json({ success: false, message: 'Không có quyền xem vé này' });
-    }
-
-    // Try attach schedule info for formatted date/time
-    let schedule = null;
-    try {
-      const sid = String(ticket.scheduleId || ticket.showtime || '');
-      if (sid) schedule = await Schedule.findById(sid).select('startTime endTime').lean();
-    } catch (e) { /* ignore */ }
-
-    const start = schedule?.startTime ? new Date(schedule.startTime) : null;
-    const formatted = start ? {
-      date: start.toLocaleDateString('vi-VN'),
-      time: start.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
-    } : { date: null, time: null };
-
-    const seats = Array.isArray(ticket.seats) ? ticket.seats.map(s => s.code) : [];
-
-    return res.status(200).json({
-      success: true,
-      data: {
-        _id: String(ticket._id),
-        createdAt: ticket.createdAt,
-        status: ticket.status || ticket.paymentStatus,
-        paymentMethod: ticket.payment?.method || ticket.method || null,
-        totalAmount: ticket.totalAmount ?? ticket.subtotal ?? 0,
-        movie: ticket.movie || null,
-        cinema: ticket.theater ? { name: ticket.theater.name || ticket.theater } : null,
-        room: ticket.room ? { name: ticket.room.name || ticket.room } : null,
-        date: formatted.date,
-        time: formatted.time,
-        seats,
-        movieTitle: ticket.movie?.title,
-        posterUrl: ticket.movie?.posterUrl || ticket.movie?.poster || null,
-        cinemaName: ticket.theater?.name || null,
-        roomName: ticket.room?.name || null
-      }
-    });
-  } catch (err) {
-    next(err);
-  }
-};
-
 // @desc    Book tickets (staff/user)
 // @route   POST /api/v1/tickets or /api/v1/tickets/book
 // @access  Private
 exports.bookTickets = async (req, res, next) => {
   try {
-    const { scheduleId, seatNumbers = [], payment = {} } = req.body;
-
+    const { scheduleId, seatNumbers = [], payment = { method: 'cash' } } = req.body;
     const comboItems = Array.isArray(req.body.combos) ? req.body.combos : (Array.isArray(req.body.comboItems) ? req.body.comboItems : []);
 
     const userId = req.user.id;
@@ -95,7 +31,7 @@ exports.bookTickets = async (req, res, next) => {
 
     const schedule = await Schedule.findById(scheduleId);
     if (!schedule) {
-      return res.status(404).json({ success: false, message: 'Không tìm thấy lịch chiếu' });
+      return res.status(404).json({ success: false, message: 'Schedule not found' });
     }
 
     // Check taken seats
@@ -107,13 +43,13 @@ exports.bookTickets = async (req, res, next) => {
     if (existing.length > 0) {
       const taken = new Set();
       existing.forEach(t => (t.seats || []).forEach(s => { if (seatNumbers.includes(s.code)) taken.add(s.code); }));
-      return res.status(400).json({ success: false, message: 'Một số ghế đã được đặt', conflicts: Array.from(taken) });
+      return res.status(400).json({ success: false, message: 'Some seats are already taken', conflicts: Array.from(taken) });
     }
 
     // Build seats with price from room & schedule priceTable
     const room = await Room.findById(schedule.roomId);
     if (!room) {
-      return res.status(400).json({ success: false, message: 'Không tìm thấy phòng chiếu' });
+      return res.status(400).json({ success: false, message: 'Room not found' });
     }
 
     let totalAmount = 0;
@@ -144,8 +80,6 @@ exports.bookTickets = async (req, res, next) => {
       }
     }
 
-    const requesterRole = (req.user && req.user.role) || 'user';
-    const defaultMethod = payment.method || (requesterRole === 'staff' || requesterRole === 'admin' ? 'cash' : 'app');
     const ticket = new Ticket({
       user: userId,
       scheduleId: schedule._id,
@@ -157,7 +91,7 @@ exports.bookTickets = async (req, res, next) => {
       combos,
       subtotal: totalAmount,
       totalAmount,
-      payment: { method: defaultMethod, status: 'pending', channel: (defaultMethod === 'app' ? 'app' : (defaultMethod === 'cash' ? 'counter' : undefined)) },
+      payment: { method: payment.method || 'cash', status: 'pending' },
       status: 'pending',
       paymentStatus: 'pending'
     });
@@ -354,6 +288,7 @@ exports.getTickets = async (req, res, next) => {
       .limit(parseInt(limit))
       .lean();
     const [rawItems, total] = await Promise.all([q, Ticket.countDocuments(query)]);
+    // Fetch schedules to attach start/end time expected by FE (as scheduleId object)
     const schedIds = Array.from(new Set(
       rawItems
         .map(it => (it.scheduleId || it.showtime))
@@ -448,8 +383,11 @@ exports.getUserTickets = async (req, res, next) => {
   try {
     const { status, page = 1, limit = 10 } = req.query;
     const userId = req.params.userId;
-    if (String(req.user.id) !== String(userId) && req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, message: 'Not authorized to view these tickets' });
+    if (req.user.id !== userId && req.user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Not authorized to view these tickets'
+      });
     }
     const id = String(userId);
     const oid = mongoose.Types.ObjectId.isValid(id) ? new mongoose.Types.ObjectId(id) : null;
@@ -461,7 +399,6 @@ exports.getUserTickets = async (req, res, next) => {
       .populate('movie', 'title posterUrl')
       .populate('theater', 'name')
       .populate('room', 'name')
-      .populate('showtime', 'startTime endTime date time')
       .sort({ createdAt: -1 })
       .limit(parseInt(limit))
       .skip((parseInt(page) - 1) * parseInt(limit))
@@ -488,31 +425,32 @@ exports.getUserTickets = async (req, res, next) => {
 };
 
 exports.cancelTicket = async (req, res, next) => {
+  const session = await Ticket.startSession();
+  session.startTransaction();
   try {
-    const ticket = await Ticket.findById(req.params.id);
+    const ticket = await Ticket.findById(req.params.id).session(session);
     if (!ticket) {
+      await session.abortTransaction();
+      session.endSession();
       return res.status(404).json({
         success: false,
-        message: 'Không tìm thấy vé'
+        message: 'Ticket not found'
       });
     }
-    const requester = req.user || {};
-    const isAdminOrStaff = ['admin', 'staff'].includes(requester.role);
-    const ownerId = String(ticket.user || ticket.userId || '');
-    const requesterId = String(requester.id || requester._id || '');
-
-    if (!isAdminOrStaff && ownerId && ownerId !== requesterId) {
+    if (ticket.userId.toString() !== req.user.id && req.user.role !== 'admin') {
+      await session.abortTransaction();
+      session.endSession();
       return res.status(403).json({
         success: false,
-        message: 'Không có quyền hủy vé này'
+        message: 'Not authorized to cancel this ticket'
       });
     }
-
-    // Chỉ cho hủy khi vé đang chờ hoặc đã xác nhận
-    if (!['pending', 'confirmed'].includes(ticket.status)) {
+    if (ticket.status !== 'confirmed') {
+      await session.abortTransaction();
+      session.endSession();
       return res.status(400).json({
         success: false,
-        message: 'Chỉ hủy được vé đang chờ thanh toán hoặc đã xác nhận'
+        message: 'Only confirmed tickets can be cancelled'
       });
     }
 
@@ -538,38 +476,52 @@ exports.cancelTicket = async (req, res, next) => {
 
     ticket.status = 'cancelled';
     ticket.cancelledAt = new Date();
-    ticket.cancelledBy = requesterId || null;
-    await ticket.save();
-    return res.status(200).json({
+    ticket.cancelledBy = req.user.id;
+    await ticket.save({ session });
+    await session.commitTransaction();
+    session.endSession();
+    res.status(200).json({
       success: true,
       data: ticket,
-      message: 'Hủy vé thành công. Hoàn tiền sẽ được xử lý trong 5-7 ngày làm việc.'
+      message: 'Ticket cancelled successfully. Refund will be processed within 5-7 business days.'
     });
   } catch (err) {
+    await session.abortTransaction();
+    session.endSession();
     next(err);
   }
 };
 
 exports.changeSeats = async (req, res, next) => {
+  const session = await Ticket.startSession();
+  session.startTransaction();
   try {
     const { newSeats } = req.body;
-    const ticket = await Ticket.findById(req.params.id);
+    const ticket = await Ticket.findById(req.params.id).session(session);
     if (!ticket) {
-      return res.status(404).json({ success: false, message: 'Không tìm thấy vé' });
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(404).json({ success: false, message: 'Ticket not found' });
     }
     if (ticket.userId.toString() !== req.user.id && req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, message: 'Không có quyền chỉnh sửa vé này' });
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(403).json({ success: false, message: 'Not authorized to modify this ticket' });
     }
     if (ticket.status !== 'confirmed') {
-      return res.status(400).json({ success: false, message: 'Chỉ vé đã xác nhận mới được phép thay đổi' });
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(400).json({ success: false, message: 'Only confirmed tickets can be modified' });
     }
 
-    const schedule = await Schedule.findById(ticket.scheduleId);
-    const room = await Room.findById(schedule.roomId);
+    const schedule = await Schedule.findById(ticket.scheduleId).session(session);
+    const room = await Room.findById(schedule.roomId).session(session);
 
     const invalidSeats = newSeats.filter(code => !room.seats.some(s => s.code === code));
     if (invalidSeats.length > 0) {
-      return res.status(400).json({ success: false, message: `Ghế không hợp lệ: ${invalidSeats.join(', ')}`, invalidSeats });
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(400).json({ success: false, message: `Invalid seat(s): ${invalidSeats.join(', ')}`, invalidSeats });
     }
 
     const existingTickets = await Ticket.find({
@@ -577,11 +529,13 @@ exports.changeSeats = async (req, res, next) => {
       scheduleId: ticket.scheduleId,
       status: { $in: ['pending', 'confirmed'] },
       'seats.code': { $in: newSeats }
-    });
+    }).session(session);
     const takenSeats = [];
     existingTickets.forEach(t => (t.seats || []).forEach(s => { if (newSeats.includes(s.code)) takenSeats.push(s.code); }));
     if (takenSeats.length > 0) {
-      return res.status(400).json({ success: false, message: 'Một số ghế đã được đặt', takenSeats });
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(400).json({ success: false, message: 'Some seats are already taken', takenSeats });
     }
 
     const updatedSeats = newSeats.map(code => {
@@ -594,43 +548,37 @@ exports.changeSeats = async (req, res, next) => {
     ticket.seats = updatedSeats;
     ticket.totalPrice = (ticket.totalPrice || 0) + priceDifference;
     ticket.updatedAt = new Date();
-    await ticket.save();
+    await ticket.save({ session });
+    await session.commitTransaction();
+    session.endSession();
     return res.status(200).json({ success: true, data: ticket, priceDifference });
   } catch (err) {
+    await session.abortTransaction();
+    session.endSession();
     next(err);
   }
 };
 
 exports.applyVoucher = async (req, res, next) => {
+  const session = await Ticket.startSession();
+  session.startTransaction();
   try {
-    let { voucherCode } = req.body;
-    voucherCode = String(voucherCode || '').trim().toUpperCase();
-
-    const ticket = await Ticket.findById(req.params.id);
-
+    const { voucherCode } = req.body;
+    const ticket = await Ticket.findById(req.params.id).session(session);
     if (!ticket) {
-      return res.status(404).json({ success: false, message: 'Không tìm thấy vé' });
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(404).json({ success: false, message: 'Ticket not found' });
     }
-    if (String(ticket.user) !== String(req.user.id) && req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, message: 'Không có quyền chỉnh sửa vé này' });
+    if (ticket.userId.toString() !== req.user.id && req.user.role !== 'admin') {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(403).json({ success: false, message: 'Not authorized to modify this ticket' });
     }
     if (ticket.status !== 'pending') {
-      return res.status(400).json({ success: false, message: 'Voucher chỉ áp dụng cho vé đang chờ thanh toán' });
-    }
-
-    // Base total before discount
-    const baseTotal = Number(ticket.subtotal ?? ticket.totalAmount ?? 0) || 0;
-
-    // If discountAmount provided, allow manual override regardless of voucher logic
-    if (!voucherCode && req.body.discountAmount != null) {
-      const override = Math.max(0, Math.min(baseTotal, Number(req.body.discountAmount) || 0));
-      ticket.voucher = ticket.voucher || {};
-      ticket.discount = override;
-      const subtotal = Number(ticket.subtotal ?? 0) || 0;
-      const extras = (Number(ticket.tax ?? 0) || 0) + (Number(ticket.serviceFee ?? 0) || 0);
-      ticket.totalAmount = Math.max(0, subtotal - (Number(ticket.discount ?? 0) || 0) + extras);
-      await ticket.save();
-      return res.status(200).json({ success: true, data: ticket });
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(400).json({ success: false, message: 'Voucher can only be applied to pending tickets' });
     }
 
     // Normal voucher validation flow - try Promotion first
@@ -681,9 +629,9 @@ exports.applyVoucher = async (req, res, next) => {
     const maxDisc = (voucher.maxDiscount !== undefined && voucher.maxDiscount !== null) ? Number(voucher.maxDiscount) : null;
 
     if (voucher.discountType === 'percentage') {
-      discountAmount = (baseTotal * discValue) / 100;
-      if (maxDisc !== null && !Number.isNaN(maxDisc) && discountAmount > maxDisc) {
-        discountAmount = maxDisc;
+      discountAmount = (ticket.totalPrice * voucher.discountValue) / 100;
+      if (voucher.maxDiscount && discountAmount > voucher.maxDiscount) {
+        discountAmount = voucher.maxDiscount;
       }
     } else {
       discountAmount = Math.min(discValue, baseTotal);
@@ -699,50 +647,52 @@ exports.applyVoucher = async (req, res, next) => {
 
     ticket.voucher = {
       code: voucher.code,
-      discountType: voucher.discountType === 'percentage' ? 'percent' : 'fixed',
+      discountType: voucher.discountType,
       discountValue: voucher.discountValue,
       maxDiscount: voucher.maxDiscount
     };
     ticket.discount = discountAmount;
+    ticket.totalAmount = Math.max(0, (ticket.subtotal || ticket.totalAmount || 0) - discountAmount);
 
-    // Manual override final clamp
-    if (req.body && req.body.discountAmount != null) {
-      const override = Number(req.body.discountAmount);
-      if (Number.isFinite(override)) {
-        ticket.discount = Math.max(0, Math.min(baseTotal, override));
-      }
-    }
-
-    // Recompute totalAmount safely
-    const subtotal = Number(ticket.subtotal ?? 0) || 0;
-    const extras = (Number(ticket.tax ?? 0) || 0) + (Number(ticket.serviceFee ?? 0) || 0);
-    ticket.totalAmount = Math.max(0, subtotal - (Number(ticket.discount ?? 0) || 0) + extras);
-
-    await ticket.save();
+    await ticket.save({ session });
+    await session.commitTransaction();
+    session.endSession();
     return res.status(200).json({ success: true, data: ticket });
   } catch (err) {
+    await session.abortTransaction();
+    session.endSession();
     next(err);
   }
 };
 
 exports.addCombo = async (req, res, next) => {
+  const session = await Ticket.startSession();
+  session.startTransaction();
   try {
     const { comboId, quantity } = req.body;
 
     const ticket = await Ticket.findById(req.params.id);
     if (!ticket) {
-      return res.status(404).json({ success: false, message: 'Không tìm thấy vé' });
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(404).json({ success: false, message: 'Ticket not found' });
     }
     if (ticket.userId.toString() !== req.user.id && req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, message: 'Không có quyền chỉnh sửa vé này' });
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(403).json({ success: false, message: 'Not authorized to modify this ticket' });
     }
     if (ticket.status !== 'pending') {
-      return res.status(400).json({ success: false, message: 'Chỉ được thêm combo cho vé đang chờ thanh toán' });
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(400).json({ success: false, message: 'Combos can only be added to pending tickets' });
     }
 
-    const combo = await Combo.findById(comboId);
+    const combo = await Combo.findById(comboId).session(session);
     if (!combo || !combo.isActive) {
-      return res.status(400).json({ success: false, message: 'Combo không hợp lệ hoặc đang không hoạt động' });
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(400).json({ success: false, message: 'Invalid or inactive combo' });
     }
 
     const idx = ticket.combos.findIndex(c => String(c.comboId || c.combo) === String(combo._id));
@@ -755,7 +705,9 @@ exports.addCombo = async (req, res, next) => {
     ticket.subtotal = (ticket.subtotal || 0) + combo.price * quantity;
     ticket.totalAmount = (ticket.subtotal || 0) - (ticket.discount || 0) + (ticket.tax || 0) + (ticket.serviceFee || 0);
 
-    await ticket.save();
+    await ticket.save({ session });
+    await session.commitTransaction();
+    session.endSession();
     return res.status(200).json({ success: true, data: ticket });
   } catch (err) {
     next(err);

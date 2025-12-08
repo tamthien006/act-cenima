@@ -81,6 +81,33 @@ exports.getPromotions = async (req, res, next) => {
   }
 };
 
+exports.getActivePromotions = async (req, res, next) => {
+try {
+const now = new Date();
+const query = {
+isActive: true,
+startDate: { $lte: now },
+endDate: { $gte: now }
+};
+// Filter out promotions that have reached max uses
+const allPromotions = await Promotion.find(query)
+.sort({ startDate: -1, createdAt: -1 });
+// Filter promotions that haven't reached max uses
+const promotions = allPromotions.filter(promo => {
+if (promo.maxUses && promo.currentUses >= promo.maxUses) {
+return false;
+}
+return true;
+});
+res.status(200).json({
+success: true,
+count: promotions.length,
+data: promotions
+});
+} catch (err) {
+next(err);
+}
+};
 exports.getPromotionById = async (req, res, next) => {
 try {
 const promotion = await Promotion.findById(req.params.id);
