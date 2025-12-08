@@ -21,7 +21,7 @@ const paymentSchema = new mongoose.Schema(
     },
     method: { 
       type: String, 
-      enum: ['momo', 'zalopay', 'card', 'cash', 'app', 'vietqr', 'manual', 'pos'], 
+      enum: ['momo', 'zalopay', 'card', 'cash', 'app', 'vietqr', 'manual', 'pos', 'vnpay'], 
       required: true 
     },
     transactionId: {
@@ -41,7 +41,10 @@ const paymentSchema = new mongoose.Schema(
       accountInfo: String,
       transactionTime: Date,
       responseCode: String,
-      responseMessage: String
+      responseMessage: String,
+      bankCode: String,
+      vnpTransactionNo: String,
+      rawResponse: mongoose.Schema.Types.Mixed
     },
     refundDetails: {
       amount: Number,

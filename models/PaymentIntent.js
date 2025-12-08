@@ -14,7 +14,7 @@ const paymentIntentSchema = new mongoose.Schema(
   {
     ticketId: { type: mongoose.Schema.Types.ObjectId, ref: 'Ticket', required: true, index: true },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    method: { type: String, enum: ['vietqr', 'manual', 'momo', 'zalopay', 'card', 'cash', 'app', 'pos'], required: true },
+    method: { type: String, enum: ['vietqr', 'manual', 'momo', 'zalopay', 'card', 'cash', 'app', 'pos', 'vnpay'], required: true },
     amount: { type: Number, required: true },
     currency: { type: String, default: 'VND' },
     status: { type: String, enum: ['pending', 'paid', 'expired', 'cancelled'], default: 'pending', index: true },
@@ -22,6 +22,8 @@ const paymentIntentSchema = new mongoose.Schema(
     qrPayload: { type: String },
     signature: { type: String },
     bankInfo: bankInfoSchema,
+    transactionId: { type: String, index: true },
+    provider: { type: String },
   },
   { timestamps: true }
 );

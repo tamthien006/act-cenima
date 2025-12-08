@@ -157,21 +157,26 @@ exports.getScheduleSeats = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Room not found' });
     }
 
-    // Seats already booked for this schedule
-    const tickets = await Ticket.find({
+    // Lấy tất cả vé còn hiệu lực cho lịch chiếu này để đánh dấu ghế đã đặt
+    const activeTickets = await Ticket.find({
       scheduleId: schedule._id,
-      status: { $nin: ['cancelled', 'refunded'] }
-    }).lean();
+      status: { $nin: ['cancelled', 'refunded', 'expired'] }
+    }).select('seats.code').lean();
 
-    const booked = new Set();
-    tickets.forEach(t => (t.seats || []).forEach(s => booked.add(s.code)));
+    const bookedSeatCodes = new Set();
+    activeTickets.forEach(t => {
+      (t.seats || []).forEach(seat => {
+        if (seat && seat.code) bookedSeatCodes.add(String(seat.code));
+      });
+    });
 
     const seats = (room.seats || []).map(s => ({
       code: s.code,
       type: s.type,
       row: s.row,
       column: s.column,
-      status: booked.has(s.code) ? 'booked' : 'available',
+      // Ghế đã có vé hợp lệ thì đánh dấu booked, còn lại available
+      status: bookedSeatCodes.has(String(s.code)) ? 'booked' : 'available',
       price: s.type === 'vip' ? (schedule.priceTable?.vip || 0) : (schedule.priceTable?.standard || 0)
     }));
 
@@ -351,8 +356,25 @@ exports.updateSchedule = async (req, res, next) => {
       });
     }
 
-    // Check for schedule conflicts (excluding current schedule)
+    // If changing time/date or room, expire existing tickets and then only check for schedule conflicts
     if (req.body.startTime || req.body.endTime || req.body.roomId) {
+      try {
+        await Ticket.updateMany(
+          {
+            scheduleId: schedule._id,
+            status: { $nin: ['cancelled', 'refunded', 'expired'] }
+          },
+          {
+            $set: {
+              status: 'expired',
+              paymentStatus: 'expired'
+            }
+          }
+        );
+      } catch (e) {
+        console.error('Failed to expire tickets when updating schedule', e);
+      }
+
       const start = req.body.startTime ? new Date(req.body.startTime) : schedule.startTime;
       const end = req.body.endTime ? new Date(req.body.endTime) : schedule.endTime;
       const room = req.body.roomId || schedule.roomId;
@@ -455,13 +477,16 @@ exports.deleteSchedule = async (req, res, next) => {
       });
     }
 
-    // Check if there are any bookings for this schedule
-    const bookingCount = await Booking.countDocuments({ schedule: schedule._id });
-    
-    if (bookingCount > 0) {
+    // Check if there are any tickets for this schedule
+    const ticketCount = await Ticket.countDocuments({
+      scheduleId: schedule._id,
+      status: { $nin: ['cancelled', 'refunded'] }
+    });
+
+    if (ticketCount > 0) {
       return res.status(400).json({
         success: false,
-        message: 'Cannot delete schedule with existing bookings. Cancel the bookings first.'
+        message: 'Không thể xóa lịch chiếu vì đã có vé được đặt. Hãy hủy/cập nhật vé trước.'
       });
     }
 

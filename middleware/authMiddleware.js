@@ -12,12 +12,21 @@ const protect = async (req, res, next) => {
       token = req.headers.authorization.split(' ')[1];
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       const user = await User.findById(decoded.user.id).select('-password');
-      
+
       if (!user) {
         res.status(401);
         throw new Error('Not authorized, user not found');
       }
-      
+
+      // Nếu tài khoản đã bị khóa, chặn mọi request bảo vệ ngay lập tức
+      if (user.isActive === false) {
+        const reason = user.banReason || 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.';
+        return res.status(403).json({
+          success: false,
+          message: reason
+        });
+      }
+
       req.user = user;
       next();
     } catch (error) {

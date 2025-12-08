@@ -245,12 +245,15 @@ exports.getMyVouchers = async (req, res, next) => {
     const codes = uv.map(u => u.voucherCode);
     const vouchers = await Voucher.find({ code: { $in: codes }, isActive: true, startDate: { $lte: currentDate }, endDate: { $gte: currentDate } }).lean();
     const vMap = new Map(vouchers.map(v => [v.code, v]));
-    const formattedVouchers = uv.map(u => {
-      const v = vMap.get(u.voucherCode) || {};
-      return {
+    const formattedVouchers = [];
+    for (const u of uv) {
+      const v = vMap.get(u.voucherCode);
+      // Nếu voucher gốc không còn hợp lệ (không tìm thấy trong Voucher.find) thì bỏ qua, không hiển thị cho người dùng
+      if (!v) continue;
+      formattedVouchers.push({
         id: v._id,
-        code: v.code || u.voucherCode,
-        name: v.name || u.voucherCode,
+        code: v.code,
+        name: v.name,
         description: v.description || null,
         discountType: v.discountType || 'fixed',
         discountValue: v.discountValue || 0,
@@ -258,8 +261,8 @@ exports.getMyVouchers = async (req, res, next) => {
         maxDiscount: v.maxDiscount || null,
         endDate: v.endDate || null,
         redeemedAt: u.redeemedAt
-      };
-    });
+      });
+    }
 
     if (String(req.query?.debug) === '1') {
       const sampleAll = await UserVoucher.find({
