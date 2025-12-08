@@ -15,6 +15,12 @@ const {
   createIntent,
   confirmQr
 } = require('../controllers/paymentIntentController');
+const {
+  createVnpayPayment,
+  vnpayIpn,
+  vnpayReturn,
+  confirmFakeCardPayment
+} = require('../controllers/vnpayController');
 const router = express.Router();
 router.post(
   '/process',
@@ -37,18 +43,27 @@ router.put('/settings', protect, admin, updatePaymentSettings);
 // Payment Intents (QR thanh toán)
 router.post('/intents', protect, createIntent);
 router.post('/qr/confirm', protect, confirmQr);
+
+// VNPAY online payment
+router.post('/vnpay/create', protect, createVnpayPayment);
+router.get('/vnpay/ipn', vnpayIpn);
+router.get('/vnpay/return', vnpayReturn);
+
+// Fake card demo payment confirmation
+router.post('/fake-card/confirm', protect, confirmFakeCardPayment);
+
 router.get('/users/:userId/payments', protect, getPaymentHistory);
 router.get('/:id', protect, getPaymentById);
 router.post(
-'/:id/refund',
-[
-protect,
-admin,
-[
-check('refundAmount', 'Refund amount must be a positive number').optional().isFloat({ min: 0 }),
-check('reason', 'Refund reason is required').optional().isString()
-]
-],
-processRefund
+  '/:id/refund',
+  [
+    protect,
+    admin,
+    [
+      check('refundAmount', 'Refund amount must be a positive number').optional().isFloat({ min: 0 }),
+      check('reason', 'Refund reason is required').optional().isString()
+    ]
+  ],
+  processRefund
 );
 module.exports = router;

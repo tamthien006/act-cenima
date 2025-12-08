@@ -101,6 +101,9 @@ router.get('/', protect, staff, ticketController.getTickets);
 // Lấy vé theo token (không cần userId)
 router.get('/me', protect, ticketController.getMyTickets);
 
+// Check-in bằng qrCode chuẩn của vé (dùng cho cổng check-in nhân viên)
+router.post('/checkin', protect, staff, ticketController.checkinByQrCode);
+
 router.post(
   '/book',
   [

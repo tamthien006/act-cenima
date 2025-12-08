@@ -101,6 +101,7 @@ app.use('/api/v1/dashboard', require('./routes/dashboardRoutes'));
 app.use('/api/v1/staff', require('./routes/staffRoutes'));
 app.use('/api/v1/help', require('./routes/helpRoutes'));
 app.use('/api/v1/faq', require('./routes/faqRoutes'));
+app.use('/api/v1/support', require('./routes/supportRoutes'));
 
 // Health check endpoint
 app.get('/api/v1/health', (req, res) => {

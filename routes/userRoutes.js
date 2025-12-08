@@ -221,10 +221,25 @@ router.put(
 );
 
 // @route   PUT /api/users/me/password
-// @desc    Change user password
+// @desc    Change user password (current logged-in user)
 // @access  Private
 router.put(
   '/me/password',
+  protect,
+  [
+    check('currentPassword', 'Current password is required').exists(),
+    check('newPassword', 'Please enter a new password with 6 or more characters').isLength({ min: 6 })
+  ],
+  changePassword
+);
+
+// Backward-compatible route for mobile app calling /api/v1/auth/password
+// This maps to the same changePassword controller without requiring admin
+// @route   PUT /api/v1/auth/password
+// @desc    Change password for current user
+// @access  Private
+router.put(
+  '/password',
   protect,
   [
     check('currentPassword', 'Current password is required').exists(),

@@ -2,10 +2,13 @@ const Ticket = require('../models/Ticket');
 const Schedule = require('../models/Schedule');
 const User = require('../models/User');
 const Promotion = require('../models/Promotion');
+const Voucher = require('../models/Voucher');
+const UserVoucher = require('../models/UserVoucher');
 const Combo = require('../models/Combo');
 const Room = require('../models/Room');
 const PaymentSettings = require('../models/PaymentSettings');
 const PaymentIntent = require('../models/PaymentIntent');
+
 const crypto = require('crypto');
 const mongoose = require('mongoose');
 
@@ -161,6 +164,19 @@ exports.bookTickets = async (req, res, next) => {
 
     await ticket.save();
 
+    const populatedTicket = await Ticket.findById(ticket._id)
+      .setOptions({ strictPopulate: false })
+      .populate('movie', 'title posterUrl')
+      .populate('room', 'name')
+      .lean();
+
+    const ticketPayload = {
+      ...populatedTicket,
+      seatNumbers: Array.isArray(populatedTicket?.seats)
+        ? populatedTicket.seats.map(s => s.code)
+        : seatNumbers
+    };
+
     // Nếu FE chọn thanh toán VietQR/Manual -> tạo intent + trả bank info và qrContent
     const method = (payment && payment.method) ? String(payment.method).toLowerCase() : 'cash';
     if (['vietqr', 'manual'].includes(method)) {
@@ -169,6 +185,7 @@ exports.bookTickets = async (req, res, next) => {
         return res.status(201).json({ success: true, data: ticket, warning: 'Chưa cấu hình tài khoản ngân hàng' });
       }
       const total = Number(ticket.totalAmount ?? ticket.subtotal ?? 0) || 0;
+
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
       const payload = {
         type: 'payment',
@@ -206,7 +223,7 @@ exports.bookTickets = async (req, res, next) => {
 
       return res.status(201).json({
         success: true,
-        data: ticket,
+        data: ticketPayload,
         manualPaymentInfo: {
           bankName: settings.bankName,
           accountNumber: settings.accountNumber,
@@ -225,7 +242,7 @@ exports.bookTickets = async (req, res, next) => {
       });
     }
 
-    return res.status(201).json({ success: true, data: ticket });
+    return res.status(201).json({ success: true, data: ticketPayload });
   } catch (err) {
     next(err);
   }
@@ -268,16 +285,57 @@ exports.getTicketQr = async (req, res, next) => {
     next(err);
   }
 };
-
-// @desc    List tickets (staff/admin)
 // @route   GET /api/v1/tickets
 // @access  Private (staff/admin)
 exports.getTickets = async (req, res, next) => {
   try {
-    const { status, userId, scheduleId, fromDate, toDate, page = 1, limit = 20 } = req.query;
+    const { status, userId, ticketId, scheduleId, fromDate, toDate, page = 1, limit = 20 } = req.query;
     const query = {};
+
     if (status && status !== 'all') query.status = status;
-    if (userId) query.user = userId;
+
+    // Lọc theo ticketId (mã vé) nếu được cung cấp
+    if (ticketId) {
+      const tid = String(ticketId).trim();
+      if (!mongoose.Types.ObjectId.isValid(tid)) {
+        return res.status(200).json({ success: true, total: 0, currentPage: parseInt(page), data: [] });
+      }
+      query._id = new mongoose.Types.ObjectId(tid);
+    }
+
+    // Lọc theo userId có thể là ObjectId, email hoặc số điện thoại
+    if (userId) {
+      const idStr = String(userId).trim();
+
+      // Nếu là ObjectId hợp lệ, ưu tiên dùng trực tiếp
+      let candidateIds = [];
+      if (mongoose.Types.ObjectId.isValid(idStr)) {
+        candidateIds.push(new mongoose.Types.ObjectId(idStr));
+      }
+
+      // Tìm thêm theo email/phone
+      const isEmail = idStr.includes('@');
+      const userFilter = isEmail
+        ? { email: idStr }
+        : { $or: [{ phone: idStr }, { email: idStr }] };
+
+      const matchedUsers = await User.find(userFilter).select('_id').lean();
+      if (Array.isArray(matchedUsers) && matchedUsers.length) {
+        candidateIds.push(...matchedUsers.map(u => u._id));
+      }
+
+      // Loại trùng và chuẩn hóa về ObjectId
+      candidateIds = Array.from(
+        new Set(candidateIds.map(id => String(id)))
+      ).map(id => new mongoose.Types.ObjectId(id));
+
+      if (!candidateIds.length) {
+        // Không tìm thấy user phù hợp -> trả về danh sách rỗng, tránh CastError
+        return res.status(200).json({ success: true, total: 0, currentPage: parseInt(page), data: [] });
+      }
+
+      query.user = { $in: candidateIds };
+    }
     if (scheduleId) query.scheduleId = scheduleId;
     if (fromDate || toDate) {
       query.createdAt = {};
@@ -311,7 +369,9 @@ exports.getTickets = async (req, res, next) => {
       const s = sid ? schedMap.get(sid) : null;
       return {
         ...it,
-        scheduleId: s ? { _id: s._id, startTime: s.startTime, endTime: s.endTime } : (it.scheduleId || it.showtime || null)
+        scheduleId: s
+          ? { _id: s._id, startTime: s.startTime, endTime: s.endTime }
+          : (it.scheduleId || it.showtime || null)
       };
     });
     return res.status(200).json({ success: true, total, currentPage: parseInt(page), data: items });
@@ -320,7 +380,6 @@ exports.getTickets = async (req, res, next) => {
   }
 };
 
-// @desc    Lấy vé theo token đăng nhập (không cần userId)
 // @route   GET /api/v1/tickets/me
 // @access  Private
 exports.getMyTickets = async (req, res, next) => {
@@ -328,8 +387,30 @@ exports.getMyTickets = async (req, res, next) => {
     const { status, page = 1, limit = 10 } = req.query;
     const userId = String(req.user.id);
     const oid = mongoose.Types.ObjectId.isValid(userId) ? new mongoose.Types.ObjectId(userId) : null;
-    const query = { $or: [ { user: oid || userId }, { user: userId }, { userId: oid || userId }, { userId: userId } ] };
+
+    const query = {
+      $or: [
+        { user: oid || userId },
+        { user: userId },
+        { userId: oid || userId },
+        { userId: userId }
+      ]
+    };
+
     if (status) query.status = status;
+
+    // Chỉ lấy vé trong vòng 3 ngày gần đây để danh sách gọn hơn
+    try {
+      const threeDaysAgo = new Date();
+      threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+      query.createdAt = { $gte: threeDaysAgo };
+    } catch (e) {
+      // nếu có lỗi khi set ngày, bỏ qua filter thời gian
+    }
+
+    const pageNum = Math.max(1, parseInt(page) || 1);
+    const limitNum = Math.max(1, Math.min(100, parseInt(limit) || 10));
+    const skip = (pageNum - 1) * limitNum;
 
     const docs = await Ticket.find(query)
       .setOptions({ strictPopulate: false })
@@ -337,8 +418,8 @@ exports.getMyTickets = async (req, res, next) => {
       .populate('theater', 'name')
       .populate('room', 'name')
       .sort({ createdAt: -1 })
-      .limit(parseInt(limit))
-      .skip((parseInt(page) - 1) * parseInt(limit))
+      .limit(limitNum)
+      .skip(skip)
       .lean();
 
     const items = docs.map(d => ({
@@ -352,8 +433,8 @@ exports.getMyTickets = async (req, res, next) => {
       success: true,
       count: items.length,
       total: count,
-      totalPages: Math.ceil(count / limit),
-      currentPage: parseInt(page),
+      totalPages: Math.ceil(count / limitNum),
+      currentPage: pageNum,
       data: items
     });
   } catch (err) {
@@ -361,9 +442,8 @@ exports.getMyTickets = async (req, res, next) => {
   }
 };
 
-// @desc    Lấy vé của người dùng hiện tại
-// @route   GET /api/v1/tickets/users/:userId/tickets
-// @access  Private (owner/admin)
+// @route   GET /api/v1/tickets/:userId
+// @access  Private
 exports.getUserTickets = async (req, res, next) => {
   try {
     const { status, page = 1, limit = 10 } = req.query;
@@ -553,8 +633,8 @@ exports.applyVoucher = async (req, res, next) => {
       return res.status(200).json({ success: true, data: ticket });
     }
 
-    // Normal voucher validation flow
-    const voucher = await Promotion.findOne({
+    // Normal voucher validation flow - try Promotion first
+    let voucher = await Promotion.findOne({
       code: voucherCode,
       $and: [
         { $or: [ { status: 'active' }, { isActive: true } ] },
@@ -563,23 +643,42 @@ exports.applyVoucher = async (req, res, next) => {
       ]
     });
 
+    // Fallback: allow codes from redeemed user vouchers (/vouchers/my)
+    if (!voucher) {
+      try {
+        const uv = await UserVoucher.findOne({
+          userId: ticket.user,
+          voucherCode,
+          isUsed: false
+        });
+
+        if (uv) {
+          const vDoc = await Voucher.findOne({ code: voucherCode, isActive: true });
+          if (vDoc && vDoc.isValid()) {
+            // Map Voucher document to a Promotion-like object
+            voucher = {
+              code: vDoc.code,
+              discountType: vDoc.discountType,
+              discountValue: vDoc.discountValue,
+              maxDiscount: vDoc.maxDiscount,
+              minOrderValue: vDoc.minOrderAmount,
+              usageLimit: 'single' // each redeemed voucher code should be used once per user
+            };
+          }
+        }
+      } catch (e) {
+        // ignore fallback errors and treat as invalid voucher below
+      }
+    }
+
     if (!voucher) {
       return res.status(400).json({ success: false, message: 'Mã voucher không hợp lệ hoặc đã hết hạn' });
     }
 
-    const voucherUsed = await Ticket.findOne({
-      user: ticket.user,
-      'voucher.code': voucher.code,
-      status: { $in: ['confirmed', 'pending'] }
-    });
-    if (voucher.usageLimit === 'single' && voucherUsed) {
-      return res.status(400).json({ success: false, message: 'Voucher này chỉ được dùng một lần cho mỗi người dùng' });
-    }
-
     let discountAmount = 0;
+
     const discValue = Number(voucher.discountValue ?? 0) || 0;
     const maxDisc = (voucher.maxDiscount !== undefined && voucher.maxDiscount !== null) ? Number(voucher.maxDiscount) : null;
-    const minOrder = (voucher.minOrderValue !== undefined && voucher.minOrderValue !== null) ? Number(voucher.minOrderValue) : null;
 
     if (voucher.discountType === 'percentage') {
       discountAmount = (baseTotal * discValue) / 100;
@@ -589,11 +688,13 @@ exports.applyVoucher = async (req, res, next) => {
     } else {
       discountAmount = Math.min(discValue, baseTotal);
     }
-    if (minOrder !== null && baseTotal < minOrder) {
-      return res.status(400).json({ success: false, message: `Cần tối thiểu $${minOrder} để sử dụng voucher này` });
-    }
+
+    // Clamp discount: không bao giờ được lớn hơn tổng tiền gốc
     if (!Number.isFinite(discountAmount) || discountAmount < 0) {
       discountAmount = 0;
+    }
+    if (discountAmount > baseTotal) {
+      discountAmount = baseTotal;
     }
 
     ticket.voucher = {
@@ -627,6 +728,7 @@ exports.applyVoucher = async (req, res, next) => {
 exports.addCombo = async (req, res, next) => {
   try {
     const { comboId, quantity } = req.body;
+
     const ticket = await Ticket.findById(req.params.id);
     if (!ticket) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy vé' });
@@ -655,6 +757,65 @@ exports.addCombo = async (req, res, next) => {
 
     await ticket.save();
     return res.status(200).json({ success: true, data: ticket });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.checkinByQrCode = async (req, res, next) => {
+  try {
+    if (!['admin', 'staff'].includes(req.user.role)) {
+      return res.status(403).json({ success: false, message: 'Chỉ nhân viên hoặc quản trị mới được check-in vé' });
+    }
+
+    const { qrCode } = req.body || {};
+    if (!qrCode || typeof qrCode !== 'string') {
+      return res.status(400).json({ success: false, message: 'Vui lòng cung cấp qrCode hợp lệ' });
+    }
+
+    const ticket = await Ticket.findOne({ qrCode });
+    if (!ticket) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy vé với mã qrCode này' });
+    }
+
+    if (!(ticket.status === 'confirmed' && ticket.paymentStatus === 'completed')) {
+      return res.status(400).json({ success: false, message: 'Vé chưa thanh toán thành công hoặc chưa được xác nhận' });
+    }
+
+    const schedule = await Schedule.findById(ticket.scheduleId).lean();
+    if (schedule?.startTime) {
+      const now = new Date();
+      const start = new Date(schedule.startTime);
+      const end = schedule.endTime ? new Date(schedule.endTime) : new Date(start.getTime() + 3 * 60 * 60 * 1000);
+      const allowFrom = new Date(start.getTime() - 30 * 60 * 1000);
+      if (now < allowFrom || now > end) {
+        return res.status(400).json({ success: false, message: 'Không nằm trong khung giờ cho phép check-in' });
+      }
+    }
+
+    if (ticket.checkInTime) {
+      return res.status(200).json({
+        success: true,
+        message: 'Vé đã được check-in trước đó',
+        data: { ticketId: ticket._id, checkedInAt: ticket.checkInTime }
+      });
+    }
+
+    ticket.checkInTime = new Date();
+    ticket.checkedInBy = req.user.id;
+    await ticket.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Check-in thành công',
+      data: {
+        ticketId: ticket._id,
+        qrCode: ticket.qrCode,
+        status: ticket.status,
+        paymentStatus: ticket.paymentStatus,
+        checkedInAt: ticket.checkInTime
+      }
+    });
   } catch (err) {
     next(err);
   }

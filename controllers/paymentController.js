@@ -2,100 +2,107 @@ const Payment = require('../models/Payment');
 const Ticket = require('../models/Ticket');
 const Schedule = require('../models/Schedule');
 const { validationResult } = require('express-validator');
+
 exports.processPayment = async (req, res, next) => {
-const session = await Payment.startSession();
-session.startTransaction();
-try {
-const { ticketId, paymentMethod, paymentDetails } = req.body;
-const userId = req.user.id;
-const errors = validationResult(req);
-if (!errors.isEmpty()) {
-await session.abortTransaction();
-session.endSession();
-return res.status(400).json({ 
-success: false,
-errors: errors.array() 
-});
-}
-const ticket = await Ticket.findById(ticketId).session(session);
-if (!ticket) {
-await session.abortTransaction();
-session.endSession();
-return res.status(404).json({
-success: false,
-message: 'Ticket not found'
-});
-}
-if (ticket.userId.toString() !== userId && req.user.role !== 'admin') {
-await session.abortTransaction();
-session.endSession();
-return res.status(403).json({
-success: false,
-message: 'Not authorized to pay for this ticket'
-});
-}
-if (ticket.status !== 'pending') {
-await session.abortTransaction();
-session.endSession();
-return res.status(400).json({
-success: false,
-message: `Ticket is ${ticket.status} and cannot be paid for`
-});
-}
-if (ticket.expiresAt < new Date()) {
-await session.abortTransaction();
-session.endSession();
-return res.status(400).json({
-success: false,
-message: 'Ticket reservation has expired. Please select your seats again.'
-});
-}
-const paymentAmount = ticket.finalPrice || ticket.totalPrice;
-const paymentId = `PAY-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-const payment = new Payment({
-userId: ticket.userId,
-ticketId: ticket._id,
-amount: paymentAmount,
-currency: 'VND',
-paymentMethod,
-paymentDetails: {
-...paymentDetails,
-cardNumber: paymentDetails.cardNumber ? 
-`****-****-****-${paymentDetails.cardNumber.slice(-4)}` : undefined
-},
-status: 'completed',
-paymentId,
-paidAt: new Date()
-});
-ticket.status = 'confirmed';
-ticket.paymentId = payment._id;
-ticket.confirmedAt = new Date();
-await payment.save({ session });
-await ticket.save({ session });
-await session.commitTransaction();
-session.endSession();
-res.status(201).json({
-success: true,
-data: {
-paymentId: payment._id,
-amount: payment.amount,
-currency: payment.currency,
-status: payment.status,
-ticket: {
-id: ticket._id,
-movie: ticket.movieId,
-schedule: ticket.scheduleId,
-seats: ticket.seats.map(s => s.code),
-combos: ticket.combos
-}
-},
-message: 'Payment processed successfully'
-});
-} catch (err) {
-await session.abortTransaction();
-session.endSession();
-next(err);
-}
+  try {
+    const { ticketId, paymentMethod, paymentDetails } = req.body;
+    const userId = req.user.id;
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ 
+        success: false,
+        errors: errors.array() 
+      });
+    }
+    const ticket = await Ticket.findById(ticketId);
+    if (!ticket) {
+      return res.status(404).json({
+        success: false,
+        message: 'Ticket not found'
+      });
+    }
+    // Resolve owner user id from different possible fields
+    const ownerRaw = ticket.userId || ticket.user || (ticket.userId && ticket.userId._id) || (ticket.user && ticket.user._id);
+    const ownerId = ownerRaw ? String(ownerRaw) : null;
+    if (ownerId && ownerId !== userId && req.user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Not authorized to pay for this ticket'
+      });
+    }
+    if (ticket.status !== 'pending') {
+      return res.status(400).json({
+        success: false,
+        message: `Ticket is ${ticket.status} and cannot be paid for`
+      });
+    }
+    if (ticket.expiresAt < new Date()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Ticket reservation has expired. Please select your seats again.'
+      });
+    }
+    // Tính số tiền thanh toán từ vé (ưu tiên totalAmount/finalPrice/totalPrice/subtotal)
+    const paymentAmount =
+      ticket.totalAmount ||
+      ticket.finalPrice ||
+      ticket.totalPrice ||
+      ticket.subtotal ||
+      0;
+    if (!paymentAmount || paymentAmount <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid payment amount for this ticket'
+      });
+    }
+
+    // Map paymentMethod từ client sang field method trong Payment
+    let method = paymentMethod;
+    if (paymentMethod === 'credit_card') method = 'card';
+    if (!method) method = 'app';
+
+    // userId trong Payment luôn lấy từ chủ vé (ownerId) hoặc user hiện tại
+    const paymentUserId = ownerId || userId;
+
+    const payment = new Payment({
+      ticketId: ticket._id,
+      userId: paymentUserId,
+      amount: paymentAmount,
+      method,
+      status: 'completed',
+      paymentDetails: {
+        rawResponse: paymentDetails || {},
+        accountInfo: paymentDetails && paymentDetails.cardNumber
+          ? `****-****-****-${String(paymentDetails.cardNumber).slice(-4)}`
+          : undefined,
+        provider: paymentMethod
+      }
+    });
+    ticket.status = 'confirmed';
+    ticket.paymentId = payment._id;
+    ticket.confirmedAt = new Date();
+    await payment.save();
+    await ticket.save();
+    return res.status(201).json({
+      success: true,
+      data: {
+        paymentId: payment._id,
+        amount: payment.amount,
+        currency: payment.currency,
+        status: payment.status,
+        ticket: {
+          id: ticket._id,
+          movie: ticket.movieId,
+          schedule: ticket.scheduleId,
+          seats: ticket.seats.map(s => s.code),
+          combos: ticket.combos
+        }
+      },
+      message: 'Payment processed successfully'
+    });
+  } catch (err) {
+    return next(err);
+  }
 };
 exports.getPaymentHistory = async (req, res, next) => {
 try {

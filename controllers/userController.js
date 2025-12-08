@@ -102,9 +102,10 @@ exports.login = async (req, res, next) => {
 
     // Block login if user is locked/inactive
     if (user.isActive === false) {
+      const reason = user.banReason || 'Account is locked. Please contact administrator.';
       return res.status(403).json({
         success: false,
-        message: 'Account is locked. Please contact administrator.'
+        message: reason
       });
     }
 
@@ -150,11 +151,20 @@ exports.login = async (req, res, next) => {
 exports.getProfile = async (req, res, next) => {
   try {
     const user = await User.findById(req.user.id).select('-password');
-    
+
     if (!user) {
       return res.status(404).json({
         success: false,
         message: 'User not found'
+      });
+    }
+
+    // Nếu tài khoản đã bị khóa, chặn truy cập /me luôn để client logout
+    if (user.isActive === false) {
+      const reason = user.banReason || 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.';
+      return res.status(403).json({
+        success: false,
+        message: reason
       });
     }
 
@@ -316,7 +326,7 @@ exports.getUserById = async (req, res, next) => {
 // @access  Private/Admin
 exports.updateUser = async (req, res, next) => {
   try {
-    const { name, email, role, phone } = req.body;
+    const { name, email, role, phone, isActive } = req.body;
 
     let user = await User.findById(req.params.id);
 
@@ -331,6 +341,15 @@ exports.updateUser = async (req, res, next) => {
     if (email) user.email = email;
     if (role) user.role = role;
     if (phone) user.phone = phone;
+    if (typeof isActive === 'boolean') {
+      user.isActive = isActive;
+      if (isActive) {
+        // Mở khóa tài khoản: xóa thông tin ban
+        user.banReason = null;
+        user.bannedAt = null;
+        user.bannedBy = null;
+      }
+    }
 
     await user.save();
 
@@ -347,7 +366,7 @@ exports.updateUser = async (req, res, next) => {
   }
 };
 
-// @desc    Delete user (Admin)
+// @desc    Ban user (Admin) - thay cho xóa hẳn
 // @route   DELETE /api/users/:id
 // @access  Private/Admin
 exports.deleteUser = async (req, res, next) => {
@@ -361,19 +380,41 @@ exports.deleteUser = async (req, res, next) => {
       });
     }
 
-    // Prevent deleting own account
+    // Prevent banning own account
     if (user._id.toString() === req.user.id) {
       return res.status(400).json({
         success: false,
-        message: 'Cannot delete your own account'
+        message: 'Cannot ban your own account'
       });
     }
 
-    await user.remove();
+    // Ban user thay vì xóa: khóa tài khoản và lưu lý do
+    user.isActive = false;
+    if (req.body && typeof req.body.reason === 'string' && req.body.reason.trim()) {
+      user.banReason = req.body.reason.trim();
+    } else if (!user.banReason) {
+      user.banReason = 'Tài khoản đã bị khóa bởi quản trị viên.';
+    }
+    user.bannedAt = new Date();
+    try {
+      if (req.user && req.user.id) {
+        user.bannedBy = req.user.id;
+      }
+    } catch (_) {}
 
-    res.json({
+    await user.save();
+
+    return res.json({
       success: true,
-      message: 'User removed'
+      message: 'User has been banned',
+      data: {
+        id: user._id,
+        email: user.email,
+        isActive: user.isActive,
+        banReason: user.banReason,
+        bannedAt: user.bannedAt,
+        bannedBy: user.bannedBy
+      }
     });
   } catch (err) {
     console.error(err.message);
@@ -383,7 +424,7 @@ exports.deleteUser = async (req, res, next) => {
         message: 'User not found'
       });
     }
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: 'Server error'
     });

@@ -181,29 +181,40 @@ exports.updatePromotion = async (req, res, next) => {
 };
 
 exports.deletePromotion = async (req, res, next) => {
-try {
-const promotion = await Promotion.findById(req.params.id);
-if (!promotion) {
-return res.status(404).json({
-success: false,
-message: 'Promotion not found'
-});
-}
-const ticketCount = await Ticket.countDocuments({ 'voucher.code': promotion.code });
-if (ticketCount > 0) {
-return res.status(400).json({
-success: false,
-message: 'Cannot delete promotion as it has been used in tickets. Consider deactivating it instead.'
-});
-}
-await promotion.remove();
-res.status(200).json({
-success: true,
-data: {}
-});
-} catch (err) {
-next(err);
-}
+  try {
+    const promotion = await Promotion.findById(req.params.id);
+    if (!promotion) {
+      return res.status(404).json({
+        success: false,
+        message: 'Promotion not found'
+      });
+    }
+
+    const ticketCount = await Ticket.countDocuments({ 'voucher.code': promotion.code });
+
+    if (ticketCount > 0) {
+      // Nếu đã từng được dùng trong vé: không xóa cứng, chỉ vô hiệu hóa
+      promotion.isActive = false;
+      if (typeof promotion.status !== 'undefined') {
+        promotion.status = 'inactive';
+      }
+      await promotion.save();
+      return res.status(200).json({
+        success: true,
+        message: 'Promotion has been deactivated because it has already been used in tickets.',
+        data: promotion
+      });
+    }
+
+    // Chưa từng dùng trong vé: cho phép xóa hẳn
+    await Promotion.deleteOne({ _id: req.params.id });
+    return res.status(200).json({
+      success: true,
+      data: {}
+    });
+  } catch (err) {
+    next(err);
+  }
 };
 
 exports.getPromotionStats = async (req, res, next) => {
