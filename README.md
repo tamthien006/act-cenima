@@ -280,4 +280,140 @@ Dự án được thực hiện bởi nhóm sinh viên:
 - Admin Dashboard  
 - Mobile Application
 
+# 🚀 Hướng dẫn cài đặt và sử dụng
 
+## 1. Clone repository
+
+```bash
+git clone https://github.com/your-username/act-cenima.git
+cd act-cenima
+```
+
+---
+
+## 2. Cài đặt Backend
+
+```bash
+npm install
+```
+
+Tạo file `.env` và cấu hình các biến môi trường:
+
+```env
+PORT=4000
+MONGODB_URI=mongodb://127.0.0.1:27017/act-cinema
+JWT_SECRET=your_secret_key
+```
+
+Khởi động server:
+
+```bash
+npm run dev
+```
+
+Backend sẽ chạy tại:
+
+```
+http://localhost:4000
+```
+
+Swagger API:
+
+```
+http://localhost:4000/api-docs
+```
+
+---
+
+## 3. Chạy MongoDB
+
+Đảm bảo MongoDB Community Server đã được cài đặt và đang chạy.
+
+Kiểm tra bằng MongoDB Compass hoặc:
+
+```bash
+mongod
+```
+
+---
+
+## 4. Chạy Admin Web
+
+```bash
+cd admin-staff
+npm install
+npm run dev
+```
+
+Sau khi chạy thành công:
+
+```
+http://localhost:5173
+```
+
+---
+
+## 5. Chạy Mobile App
+
+- Mở thư mục `app/` bằng Android Studio.
+- Sync Gradle.
+- Cấu hình API Base URL:
+
+```java
+http://10.0.2.2:4000/api/v1
+```
+
+(10.0.2.2 dùng cho Android Emulator.)
+
+Sau đó chạy ứng dụng trên Emulator hoặc thiết bị thật.
+
+---
+
+# 📱 Hướng dẫn sử dụng
+
+### Người dùng
+
+1. Đăng ký tài khoản.
+2. Đăng nhập.
+3. Chọn phim.
+4. Chọn suất chiếu.
+5. Chọn ghế.
+6. Thêm combo (nếu có).
+7. Áp dụng voucher.
+8. Xác nhận đặt vé.
+9. Thanh toán (hoặc chọn thanh toán tại quầy nếu chưa tích hợp online).
+10. Xem vé trong mục **Vé của tôi**.
+11. Đưa mã QR cho nhân viên khi check-in.
+
+---
+
+### Quản trị viên
+
+1. Đăng nhập Admin.
+2. Quản lý phim.
+3. Quản lý lịch chiếu.
+4. Quản lý phòng chiếu.
+5. Quản lý voucher.
+6. Quản lý thành viên.
+7. Theo dõi doanh thu.
+8. Kiểm tra danh sách vé.
+9. Check-in vé bằng QR.
+
+---
+
+# 📝 Ghi chú
+
+- Dự án sử dụng MongoDB.
+- Thanh toán VNPAY đang trong quá trình hoàn thiện.
+- Không commit file `.env`.
+- Nếu sử dụng Android Emulator, API phải là:
+
+```text
+http://10.0.2.2:4000/api/v1
+```
+
+- Nếu chạy trên điện thoại thật, thay bằng IP của máy tính:
+
+```text
+http://192.168.x.x:4000/api/v1
+```
