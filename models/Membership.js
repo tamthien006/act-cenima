@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const membershipSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', unique: true, required: true, index: true },
@@ -67,4 +67,4 @@ membershipSchema.statics.upsertAfterPayment = async function(userId, ticket, act
   return { userId: String(userId), tier: doc.tier, points: doc.points, totalSpent: doc.totalSpent, earned: earn, nextTier, needMore };
 };
 
-module.exports = mongoose.model('Membership', membershipSchema);
+export default mongoose.model('Membership', membershipSchema);

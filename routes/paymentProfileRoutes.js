@@ -1,6 +1,6 @@
-const express = require('express');
-const { protect, admin } = require('../middleware/authMiddleware');
-const ctrl = require('../controllers/userPaymentProfileController');
+import express from 'express';
+import { protect, admin } from '../middleware/authMiddleware.js';
+import * as ctrl from '../controllers/userPaymentProfileController.js';
 
 const router = express.Router();
 
@@ -14,4 +14,4 @@ router.get('/:id/banks', protect, ctrl.getBanks);
 // PUT /api/v1/users/:id/banks
 router.put('/:id/banks', protect, ctrl.updateBanks);
 
-module.exports = router;
+export default router;

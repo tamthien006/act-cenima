@@ -1,8 +1,8 @@
-const express = require('express');
-const { check } = require('express-validator');
-const { protect, admin, staff } = require('../middleware/authMiddleware');
+import express from 'express';
+import { check } from 'express-validator';
+import { protect, admin, staff } from '../middleware/authMiddleware.js';
 
-const {
+import {
   getPromotions,
   getPromotionById,
   createPromotion,
@@ -12,7 +12,7 @@ const {
   getActivePromotions,
   getPromotionStats,
   getPromotionOverview
-} = require('../controllers/promotionController');
+} from '../controllers/promotionController.js';
 
 const router = express.Router();
 
@@ -93,4 +93,4 @@ router.put(
 
 router.delete('/:id', deletePromotion);
 
-module.exports = router;
+export default router;

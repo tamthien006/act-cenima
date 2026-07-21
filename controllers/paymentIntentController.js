@@ -1,14 +1,14 @@
-const crypto = require('crypto');
-const PaymentIntent = require('../models/PaymentIntent');
-const PaymentSettings = require('../models/PaymentSettings');
-const Ticket = require('../models/Ticket');
-const Payment = require('../models/Payment');
-const Membership = require('../models/Membership');
-require('../models/MembershipPointLog');
+import crypto from 'crypto';
+import PaymentIntent from '../models/PaymentIntent.js';
+import PaymentSettings from '../models/PaymentSettings.js';
+import Ticket from '../models/Ticket.js';
+import Payment from '../models/Payment.js';
+import Membership from '../models/Membership.js';
+import '../models/MembershipPointLog.js';
 let TicketHistory;
-try { TicketHistory = require('../models/TicketHistory'); } catch (_) { /* optional */ }
+try { TicketHistory = (await import('../models/TicketHistory.js')).default; } catch (_) { /* optional */ }
 let UserVoucher;
-try { UserVoucher = require('../models/UserVoucher'); } catch (_) { /* optional */ }
+try { UserVoucher = (await import('../models/UserVoucher.js')).default; } catch (_) { /* optional */ }
 
 function base64url(input) {
   return Buffer.from(input).toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
@@ -19,7 +19,7 @@ function sign(content, secret) {
 }
 
 // POST /api/v1/payments/intents
-exports.createIntent = async (req, res, next) => {
+export const createIntent = async (req, res, next) => {
   try {
     const { ticketId, method = 'vietqr', amount } = req.body || {};
     const userId = req.user.id;
@@ -119,7 +119,7 @@ exports.createIntent = async (req, res, next) => {
 };
 
 // POST /api/v1/payments/qr/confirm
-exports.confirmQr = async (req, res, next) => {
+export const confirmQr = async (req, res, next) => {
   try {
     const { intentId, ticketId: ticketIdFromBody, qrContent } = req.body || {};
     let intent = intentId ? await PaymentIntent.findById(intentId) : null;

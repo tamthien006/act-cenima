@@ -1,16 +1,19 @@
-const express = require('express');
-const { check } = require('express-validator');
-const { protect, admin, staff } = require('../middleware/authMiddleware');
-const {
+import express from 'express';
+import { check } from 'express-validator';
+import { protect, admin, staff } from '../middleware/authMiddleware.js';
+import {
   getTickets,
   bookTickets,
   getUserTickets,
   cancelTicket,
   changeSeats,
   applyVoucher,
-  addCombo
-} = require('../controllers/ticketController');
-const Ticket = require('../models/Ticket');
+  addCombo,
+  getMyTickets,
+  checkinByQrCode
+} from '../controllers/ticketController.js';
+import Ticket from '../models/Ticket.js';
+import Payment from '../models/Payment.js';
 
 const router = express.Router();
 
@@ -104,10 +107,10 @@ const updateStatusHandler = async (req, res, next) => {
 router.get('/', protect, staff, getTickets);
 
 // Lấy vé theo token (không cần userId)
-router.get('/me', protect, ticketController.getMyTickets);
+router.get('/me', protect, getMyTickets);
 
 // Check-in bằng qrCode chuẩn của vé (dùng cho cổng check-in nhân viên)
-router.post('/checkin', protect, staff, ticketController.checkinByQrCode);
+router.post('/checkin', protect, staff, checkinByQrCode);
 
 router.post(
   '/book',
@@ -173,4 +176,4 @@ router.put(
   addCombo
 );
 
-module.exports = router;
+export default router;

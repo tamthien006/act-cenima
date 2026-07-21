@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const userVoucherSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
@@ -11,4 +11,4 @@ const userVoucherSchema = new mongoose.Schema({
 
 userVoucherSchema.index({ userId: 1, voucherCode: 1, isUsed: 1 });
 
-module.exports = mongoose.model('UserVoucher', userVoucherSchema);
+export default mongoose.model('UserVoucher', userVoucherSchema);

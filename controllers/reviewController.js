@@ -1,7 +1,7 @@
-const Review = require('../models/Review');
-const Movie = require('../models/Movie');
-const { validationResult } = require('express-validator');
-exports.getMovieReviews = async (req, res, next) => {
+import Review from '../models/Review.js';
+import Movie from '../models/Movie.js';
+import { validationResult } from 'express-validator';
+export const getMovieReviews = async (req, res, next) => {
 try {
 const { movieId } = req.params;
 const { page = 1, limit = 10, sort = 'recent' } = req.query;
@@ -54,7 +54,7 @@ data: reviews
 next(err);
 }
 };
-exports.addReview = async (req, res, next) => {
+export const addReview = async (req, res, next) => {
 const session = await Review.startSession();
 session.startTransaction();
 try {
@@ -135,7 +135,7 @@ session.endSession();
 next(err);
 }
 };
-exports.updateReview = async (req, res, next) => {
+export const updateReview = async (req, res, next) => {
 const session = await Review.startSession();
 session.startTransaction();
 try {
@@ -201,7 +201,7 @@ session.endSession();
 next(err);
 }
 };
-exports.deleteReview = async (req, res, next) => {
+export const deleteReview = async (req, res, next) => {
 const session = await Review.startSession();
 session.startTransaction();
 try {
@@ -253,7 +253,7 @@ session.endSession();
 next(err);
 }
 };
-exports.getUserReviews = async (req, res, next) => {
+export const getUserReviews = async (req, res, next) => {
 try {
 const { userId } = req.params;
 const { page = 1, limit = 10 } = req.query;

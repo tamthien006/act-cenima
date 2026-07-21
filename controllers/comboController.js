@@ -1,6 +1,6 @@
-const Combo = require('../models/Combo');
-const { validationResult } = require('express-validator');
-exports.getCombos = async (req, res, next) => {
+import Combo from '../models/Combo.js';
+import { validationResult } from 'express-validator';
+export const getCombos = async (req, res, next) => {
 try {
 const { status = 'active', page = 1, limit = 10 } = req.query;
 const query = {};
@@ -24,7 +24,7 @@ data: combos
 next(err);
 }
 };
-exports.getAvailableCombos = async (req, res, next) => {
+export const getAvailableCombos = async (req, res, next) => {
   try {
     const { cinemaId } = req.query;
     const now = new Date();
@@ -66,7 +66,7 @@ exports.getAvailableCombos = async (req, res, next) => {
     next(err);
   }
 };
-exports.getComboById = async (req, res, next) => {
+export const getComboById = async (req, res, next) => {
 try {
 const combo = await Combo.findById(req.params.id);
 if (!combo) {
@@ -83,7 +83,7 @@ data: combo
 next(err);
 }
 };
-exports.createCombo = async (req, res, next) => {
+export const createCombo = async (req, res, next) => {
 try {
 const errors = validationResult(req);
 if (!errors.isEmpty()) {
@@ -103,7 +103,7 @@ data: combo
 next(err);
 }
 };
-exports.updateCombo = async (req, res, next) => {
+export const updateCombo = async (req, res, next) => {
 try {
 const errors = validationResult(req);
 if (!errors.isEmpty()) {
@@ -133,7 +133,7 @@ data: combo
 next(err);
 }
 };
-exports.deleteCombo = async (req, res, next) => {
+export const deleteCombo = async (req, res, next) => {
 try {
 const combo = await Combo.findById(req.params.id);
 if (!combo) {

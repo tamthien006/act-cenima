@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const showtimeSchema = new mongoose.Schema({
   movie: {
@@ -101,4 +101,4 @@ showtimeSchema.statics.findAvailable = function(movieId, date) {
 
 const Showtime = mongoose.model('Showtimes', showtimeSchema);
 
-module.exports = Showtime;
+export default Showtime;

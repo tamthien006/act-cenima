@@ -1,7 +1,7 @@
-const express = require('express');
-const { check } = require('express-validator');
-const { protect, admin, staff } = require('../middleware/authMiddleware');
-const {
+import express from 'express';
+import { check } from 'express-validator';
+import { protect, admin, staff } from '../middleware/authMiddleware.js';
+import {
   createSchedule,
   getSchedules,
   getScheduleById,
@@ -11,7 +11,7 @@ const {
   getSchedulesByTheater,
   getAvailableTimeSlots,
   getScheduleSeats
-} = require('../controllers/scheduleController');
+} from '../controllers/scheduleController.js';
 
 const router = express.Router();
 
@@ -214,4 +214,4 @@ router.put(
 // Lưu ý: Không thể xóa lịch chiếu nếu đã có vé được đặt
 router.delete('/:id', [protect, admin], deleteSchedule);
 
-module.exports = router;
+export default router;

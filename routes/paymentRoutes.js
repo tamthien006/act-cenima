@@ -1,26 +1,26 @@
-const express = require('express');
-const { check } = require('express-validator');
-const { protect, admin } = require('../middleware/authMiddleware');
-const {
+import express from 'express';
+import { check } from 'express-validator';
+import { protect, admin } from '../middleware/authMiddleware.js';
+import {
   processPayment,
   getPaymentHistory,
   getPaymentById,
   processRefund
-} = require('../controllers/paymentController');
-const {
+} from '../controllers/paymentController.js';
+import {
   getPaymentSettings,
   updatePaymentSettings
-} = require('../controllers/paymentSettingsController');
-const {
+} from '../controllers/paymentSettingsController.js';
+import {
   createIntent,
   confirmQr
-} = require('../controllers/paymentIntentController');
-const {
+} from '../controllers/paymentIntentController.js';
+import {
   createVnpayPayment,
   vnpayIpn,
   vnpayReturn,
   confirmFakeCardPayment
-} = require('../controllers/vnpayController');
+} from '../controllers/vnpayController.js';
 const router = express.Router();
 router.post(
   '/process',
@@ -66,4 +66,4 @@ router.post(
   ],
   processRefund
 );
-module.exports = router;
+export default router;

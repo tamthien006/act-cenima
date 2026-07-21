@@ -1,7 +1,7 @@
-const SupportRequest = require('../models/SupportRequest');
+import SupportRequest from '../models/SupportRequest.js';
 
 // POST /api/v1/support
-exports.createSupportRequest = async (req, res, next) => {
+export const createSupportRequest = async (req, res, next) => {
   try {
     const { name = '', email = '', phone = '', message = '' } = req.body || {};
     const msg = String(message || '').trim();
@@ -25,7 +25,7 @@ exports.createSupportRequest = async (req, res, next) => {
 };
 
 // GET /api/v1/support/my - list current user's requests
-exports.getMySupportRequests = async (req, res, next) => {
+export const getMySupportRequests = async (req, res, next) => {
   try {
     const userId = req.user && req.user.id;
     if (!userId) {
@@ -41,7 +41,7 @@ exports.getMySupportRequests = async (req, res, next) => {
 };
 
 // GET /api/v1/support/admin - list all (for admin/staff)
-exports.getAllSupportRequests = async (req, res, next) => {
+export const getAllSupportRequests = async (req, res, next) => {
   try {
     const items = await SupportRequest.find()
       .sort({ createdAt: -1 })
@@ -53,7 +53,7 @@ exports.getAllSupportRequests = async (req, res, next) => {
 };
 
 // POST /api/v1/support/:id/reply - admin reply
-exports.replySupportRequest = async (req, res, next) => {
+export const replySupportRequest = async (req, res, next) => {
   try {
     const { message = '' } = req.body || {};
     const msg = String(message || '').trim();

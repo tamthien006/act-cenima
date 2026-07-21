@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 import colors from 'colors';
+import Movie from '../models/Movie.js';
+import Ticket from '../models/Ticket.js';
 
 export const connectDB = async () => {
   try {
@@ -11,8 +13,6 @@ export const connectDB = async () => {
 
     // Ensure indexes are in sync (update text index options and drop old TTLs)
     try {
-      const Movie = require('../models/Movie');
-      const Ticket = require('../models/Ticket');
       await Movie.syncIndexes();
       await Ticket.syncIndexes();
       console.log('✅ Movie indexes synchronized');

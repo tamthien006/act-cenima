@@ -1,13 +1,13 @@
-const express = require('express');
-const { check } = require('express-validator');
-const { protect, admin } = require('../middleware/authMiddleware');
-const {
-getCinemas,
-getCinema,
-createCinema,
-updateCinema,
-deleteCinema
-} = require('../controllers/cinemaController');
+import express from 'express';
+import { check } from 'express-validator';
+import { protect, admin } from '../middleware/authMiddleware.js';
+import {
+  getCinemas,
+  getCinema,
+  createCinema,
+  updateCinema,
+  deleteCinema
+} from '../controllers/cinemaController.js';
 const router = express.Router();
 router.get('/', getCinemas);
 router.get('/:id', getCinema);
@@ -38,4 +38,4 @@ check('address', 'Please add an address').optional().not().isEmpty()
 updateCinema
 );
 router.delete('/:id', [protect, admin], deleteCinema);
-module.exports = router;
+export default router;

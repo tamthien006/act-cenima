@@ -1,8 +1,8 @@
-const Room = require('../models/Room');
-const Cinema = require('../models/Cinema');
-const { validationResult } = require('express-validator');
+import Room from '../models/Room.js';
+import Cinema from '../models/Cinema.js';
+import { validationResult } from 'express-validator';
 
-exports.getRooms = async (req, res, next) => {
+export const getRooms = async (req, res, next) => {
   try {
     const { cinemaId, screenType, minCapacity, page = 1, limit = 10 } = req.query;
     const query = {};
@@ -34,7 +34,7 @@ exports.getRooms = async (req, res, next) => {
   }
 };
 
-exports.getRoomWithSeats = async (req, res, next) => {
+export const getRoomWithSeats = async (req, res, next) => {
   try {
     const { scheduleId } = req.query;
     if (!scheduleId) {
@@ -71,7 +71,7 @@ exports.getRoomWithSeats = async (req, res, next) => {
   }
 };
 
-exports.createRoom = async (req, res, next) => {
+export const createRoom = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -115,7 +115,7 @@ exports.createRoom = async (req, res, next) => {
   }
 };
 
-exports.updateRoom = async (req, res, next) => {
+export const updateRoom = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -148,7 +148,7 @@ exports.updateRoom = async (req, res, next) => {
   }
 };
 
-exports.deleteRoom = async (req, res, next) => {
+export const deleteRoom = async (req, res, next) => {
   try {
     const room = await Room.findById(req.params.id);
     if (!room) {

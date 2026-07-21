@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const walletSchema = new mongoose.Schema({
   enabled: { type: Boolean, default: false },
@@ -60,4 +60,4 @@ profileSchema.pre('save', function(next) {
   next();
 });
 
-module.exports = mongoose.model('UserPaymentProfile', profileSchema);
+export default mongoose.model('UserPaymentProfile', profileSchema);

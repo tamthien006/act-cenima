@@ -1,13 +1,13 @@
-const Movie = require('../models/Movie');
-const Showtime = require('../models/Showtime');
-const Theater = require('../models/Theater');
-const Booking = require('../models/Booking');
-const { validationResult } = require('express-validator');
+import Movie from '../models/Movie.js';
+import Showtime from '../models/Showtime.js';
+import Theater from '../models/Theater.js';
+import Booking from '../models/Booking.js';
+import { validationResult } from 'express-validator';
 
 // @desc    Search movies by title, director, or cast
 // @route   GET /api/movies/search
 // @access  Public
-exports.searchMovies = async (req, res, next) => {
+export const searchMovies = async (req, res, next) => {
   try {
     const { q, page = 1, limit = 10 } = req.query;
     
@@ -61,7 +61,7 @@ exports.searchMovies = async (req, res, next) => {
 // @desc    Get all movies with filtering and pagination
 // @route   GET /api/movies
 // @access  Public
-exports.getMovies = async (req, res, next) => {
+export const getMovies = async (req, res, next) => {
   try {
     const { 
       status, 
@@ -141,7 +141,7 @@ exports.getMovies = async (req, res, next) => {
 // @desc    Get single movie by ID
 // @route   GET /api/movies/:id
 // @access  Public
-exports.getMovieById = async (req, res, next) => {
+export const getMovieById = async (req, res, next) => {
   try {
     const movie = await Movie.findById(req.params.id);
     
@@ -187,7 +187,7 @@ exports.getMovieById = async (req, res, next) => {
 // @desc    Create a new movie (Admin)
 // @route   POST /api/movies
 // @access  Private/Admin
-exports.createMovie = async (req, res, next) => {
+export const createMovie = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -252,7 +252,7 @@ exports.createMovie = async (req, res, next) => {
 // @desc    Update a movie (Admin)
 // @route   PUT /api/movies/:id
 // @access  Private/Admin
-exports.updateMovie = async (req, res, next) => {
+export const updateMovie = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -330,7 +330,7 @@ exports.updateMovie = async (req, res, next) => {
 // @desc    Delete a movie (Admin)
 // @route   DELETE /api/movies/:id
 // @access  Private/Admin
-exports.deleteMovie = async (req, res, next) => {
+export const deleteMovie = async (req, res, next) => {
   try {
     const movie = await Movie.findById(req.params.id);
     
@@ -369,7 +369,7 @@ exports.deleteMovie = async (req, res, next) => {
 // @desc    Get featured movies
 // @route   GET /api/movies/featured
 // @access  Public
-exports.getFeaturedMovies = async (req, res, next) => {
+export const getFeaturedMovies = async (req, res, next) => {
   try {
     const movies = await Movie.find({ 
       isFeatured: true, 
@@ -397,7 +397,7 @@ exports.getFeaturedMovies = async (req, res, next) => {
 // @desc    Get upcoming movies
 // @route   GET /api/movies/upcoming
 // @access  Public
-exports.getUpcomingMovies = async (req, res, next) => {
+export const getUpcomingMovies = async (req, res, next) => {
   try {
     const movies = await Movie.find({ 
       status: 'upcoming',
@@ -423,7 +423,7 @@ exports.getUpcomingMovies = async (req, res, next) => {
 // @desc    Get movies by genre
 // @route   GET /api/movies/genre/:genre
 // @access  Public
-exports.getMoviesByGenre = async (req, res, next) => {
+export const getMoviesByGenre = async (req, res, next) => {
   try {
     const { genre } = req.params;
     const { page = 1, limit = 10 } = req.query;

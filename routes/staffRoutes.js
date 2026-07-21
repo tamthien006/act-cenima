@@ -1,6 +1,6 @@
-const express = require('express');
-const { protect, staff } = require('../middleware/authMiddleware');
-const { getStaffStats, getTodaySchedules, getStaffSchedules, getStaffTrends } = require('../controllers/staffController');
+import express from 'express';
+import { protect, staff } from '../middleware/authMiddleware.js';
+import { getStaffStats, getTodaySchedules, getStaffSchedules, getStaffTrends } from '../controllers/staffController.js';
 
 const router = express.Router();
 
@@ -19,4 +19,4 @@ router.get('/schedules/today', getTodaySchedules);
 // GET /api/v1/staff/schedules?date=&from=&to=&cinemaId=&movieId=&roomId=&page=&limit=
 router.get('/schedules', getStaffSchedules);
 
-module.exports = router;
+export default router;

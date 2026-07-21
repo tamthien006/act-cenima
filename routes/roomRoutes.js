@@ -1,14 +1,14 @@
-const express = require('express');
-const { check } = require('express-validator');
-const { protect, admin } = require('../middleware/authMiddleware');
-const {
-getRooms,
-getRoomWithSeats,
-createRoom,
-updateRoom,
-deleteRoom
-} = require('../controllers/roomController');
-const Cinema = require('../models/Cinema');
+import express from 'express';
+import { check } from 'express-validator';
+import { protect, admin } from '../middleware/authMiddleware.js';
+import {
+  getRooms,
+  getRoomWithSeats,
+  createRoom,
+  updateRoom,
+  deleteRoom
+} from '../controllers/roomController.js';
+import Cinema from '../models/Cinema.js';
 const router = express.Router();
 router.get('/', getRooms);
 router.get('/:roomId/seats', getRoomWithSeats);
@@ -41,4 +41,4 @@ check('screenType', 'Please provide a valid screen type').optional().isIn(['stan
 updateRoom
 );
 router.delete('/:id', [protect, admin], deleteRoom);
-module.exports = router;
+export default router;

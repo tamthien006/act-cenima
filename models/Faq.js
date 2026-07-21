@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const faqSchema = new mongoose.Schema(
   {
@@ -11,4 +11,4 @@ const faqSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('faqs', faqSchema);
+export default mongoose.model('faqs', faqSchema);

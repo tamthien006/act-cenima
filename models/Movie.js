@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const movieSchema = new mongoose.Schema(
   {
@@ -175,4 +175,4 @@ movieSchema.post('save', function() {
   this.constructor.getAverageRating(this._id);
 });
 
-module.exports = mongoose.model('Movie', movieSchema);
+export default mongoose.model('Movie', movieSchema);

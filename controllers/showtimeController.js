@@ -1,16 +1,16 @@
-   const mongoose = require('mongoose');
-const Showtime = require('../models/Showtime');
-const Movie = require('../models/Movie');
-const Theater = require('../models/Theater');
-const Room = require('../models/Room');
-const Booking = require('../models/Booking');
-const { validationResult } = require('express-validator');
+import mongoose from 'mongoose';
+import Showtime from '../models/Showtime.js';
+import Movie from '../models/Movie.js';
+import Theater from '../models/Theater.js';
+import Room from '../models/Room.js';
+import Booking from '../models/Booking.js';
+import { validationResult } from 'express-validator';
 
 
 // @desc    Get showtimes for a specific movie
 // @route   GET /api/movies/:id/showtimes
 // @access  Public
-exports.getMovieShowtimes = async (req, res, next) => {
+export const getMovieShowtimes = async (req, res, next) => {
   try {
     const { date, city } = req.query;
     const { id } = req.params;
@@ -162,7 +162,7 @@ exports.getMovieShowtimes = async (req, res, next) => {
 // @desc    Get movies showing in a specific theater
 // @route   GET /api/movies/theater/:theaterId
 // @access  Public
-exports.getTheaterMovies = async (req, res, next) => {
+export const getTheaterMovies = async (req, res, next) => {
   try {
     const { theaterId } = req.params;
     const { date = new Date() } = req.query;
@@ -210,7 +210,7 @@ exports.getTheaterMovies = async (req, res, next) => {
 // @desc    Get currently showing movies with showtimes
 // @route   GET /api/movies/now-showing
 // @access  Public
-exports.getNowShowingMovies = async (req, res, next) => {
+export const getNowShowingMovies = async (req, res, next) => {
   try {
     const { city, date = new Date() } = req.query;
     
@@ -289,7 +289,7 @@ exports.getNowShowingMovies = async (req, res, next) => {
 // @desc    Get showtime details
 // @route   GET /api/v1/showtimes/:id
 // @access  Public
-exports.getShowtimeDetails = async (req, res, next) => {
+export const getShowtimeDetails = async (req, res, next) => {
   try {
     const showtime = await Showtime.findById(req.params.id)
       .populate('movie', 'title posterUrl duration ageRating')
@@ -315,7 +315,7 @@ exports.getShowtimeDetails = async (req, res, next) => {
 // @desc    Create a new showtime
 // @route   POST /api/v1/showtimes
 // @access  Private/Admin
-exports.createShowtime = async (req, res, next) => {
+export const createShowtime = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -398,7 +398,7 @@ exports.createShowtime = async (req, res, next) => {
 // @desc    Update a showtime
 // @route   PUT /api/v1/showtimes/:id
 // @access  Private/Admin
-exports.updateShowtime = async (req, res, next) => {
+export const updateShowtime = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -455,7 +455,7 @@ exports.updateShowtime = async (req, res, next) => {
 // @desc    Delete a showtime
 // @route   DELETE /api/v1/showtimes/:id
 // @access  Private/Admin
-exports.deleteShowtime = async (req, res, next) => {
+export const deleteShowtime = async (req, res, next) => {
   try {
     const showtime = await Showtime.findById(req.params.id);
 
@@ -489,7 +489,7 @@ exports.deleteShowtime = async (req, res, next) => {
 // @desc    Check movie availability
 // @route   GET /api/v1/movies/:id/availability
 // @access  Public
-exports.getMovieAvailability = async (req, res, next) => {
+export const getMovieAvailability = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { date, theaterId } = req.query;

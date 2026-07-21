@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const ticketHistorySchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true, required: true },
@@ -9,4 +9,4 @@ const ticketHistorySchema = new mongoose.Schema({
   price: { type: Number, default: 0 },
 }, { timestamps: true });
 
-module.exports = mongoose.model('TicketHistory', ticketHistorySchema);
+export default mongoose.model('TicketHistory', ticketHistorySchema);

@@ -1,15 +1,15 @@
-const Schedule = require('../models/Schedule');
-const Movie = require('../models/Movie');
-const Theater = require('../models/Theater');
-const Cinema = require('../models/Cinema');
-const Room = require('../models/Room');
-const { validationResult } = require('express-validator');
-const Ticket = require('../models/Ticket');
+import Schedule from '../models/Schedule.js';
+import Movie from '../models/Movie.js';
+import Theater from '../models/Theater.js';
+import Cinema from '../models/Cinema.js';
+import Room from '../models/Room.js';
+import { validationResult } from 'express-validator';
+import Ticket from '../models/Ticket.js';
 
 // @desc    Create a new schedule
 // @route   POST /api/schedules
 // @access  Private/Staff
-exports.createSchedule = async (req, res, next) => {
+export const createSchedule = async (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res.status(400).json({ errors: errors.array() });
@@ -145,7 +145,7 @@ exports.createSchedule = async (req, res, next) => {
 // @desc    Get seat map and pricing for a schedule
 // @route   GET /api/schedules/:id/seats
 // @access  Public (staff uses token but not required here)
-exports.getScheduleSeats = async (req, res, next) => {
+export const getScheduleSeats = async (req, res, next) => {
   try {
     const schedule = await Schedule.findById(req.params.id).lean();
     if (!schedule) {
@@ -190,7 +190,7 @@ exports.getScheduleSeats = async (req, res, next) => {
 // @desc    Get all schedules with filtering
 // @route   GET /api/schedules
 // @access  Public
-exports.getSchedules = async (req, res, next) => {
+export const getSchedules = async (req, res, next) => {
   try {
     const { 
       movieId, 
@@ -291,7 +291,7 @@ exports.getSchedules = async (req, res, next) => {
 // @desc    Get schedule by ID
 // @route   GET /api/schedules/:id
 // @access  Public
-exports.getScheduleById = async (req, res, next) => {
+export const getScheduleById = async (req, res, next) => {
   try {
     const doc = await Schedule.findById(req.params.id)
       .populate('movieId', 'title duration posterUrl')
@@ -340,7 +340,7 @@ exports.getScheduleById = async (req, res, next) => {
 // @desc    Update a schedule
 // @route   PUT /api/schedules/:id
 // @access  Private/Staff
-exports.updateSchedule = async (req, res, next) => {
+export const updateSchedule = async (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res.status(400).json({ errors: errors.array() });
@@ -466,7 +466,7 @@ exports.updateSchedule = async (req, res, next) => {
 // @desc    Delete a schedule
 // @route   DELETE /api/schedules/:id
 // @access  Private/Admin
-exports.deleteSchedule = async (req, res, next) => {
+export const deleteSchedule = async (req, res, next) => {
   try {
     const schedule = await Schedule.findById(req.params.id);
 
@@ -514,7 +514,7 @@ exports.deleteSchedule = async (req, res, next) => {
 // @desc    Get schedules by movie
 // @route   GET /api/schedules/movie/:movieId
 // @access  Public
-exports.getSchedulesByMovie = async (req, res, next) => {
+export const getSchedulesByMovie = async (req, res, next) => {
   try {
     const { movieId } = req.params;
     const { date, theaterId } = req.query;
@@ -594,7 +594,7 @@ exports.getSchedulesByMovie = async (req, res, next) => {
 // @desc    Get schedules by theater
 // @route   GET /api/schedules/theater/:theaterId
 // @access  Public
-exports.getSchedulesByTheater = async (req, res, next) => {
+export const getSchedulesByTheater = async (req, res, next) => {
   try {
     const { theaterId } = req.params;
     const { date, movieId } = req.query;
@@ -646,7 +646,7 @@ exports.getSchedulesByTheater = async (req, res, next) => {
 // @desc    Get available time slots for scheduling
 // @route   GET /api/schedules/available-times
 // @access  Private/Staff
-exports.getAvailableTimeSlots = async (req, res, next) => {
+export const getAvailableTimeSlots = async (req, res, next) => {
   try {
     const { theaterId, roomId, date, duration } = req.query;
     const durationMinutes = parseInt(duration);

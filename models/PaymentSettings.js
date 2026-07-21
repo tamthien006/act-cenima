@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const vnpayConfigSchema = new mongoose.Schema(
   {
@@ -30,4 +30,4 @@ const paymentSettingsSchema = new mongoose.Schema(
 
 paymentSettingsSchema.index({ updatedAt: -1 });
 
-module.exports = mongoose.model('PaymentSettings', paymentSettingsSchema);
+export default mongoose.model('PaymentSettings', paymentSettingsSchema);

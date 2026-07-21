@@ -1,4 +1,4 @@
-const Faq = require('../models/Faq');
+import Faq from '../models/Faq.js';
 
 const ENABLE_AI = String(process.env.HELP_ENABLE_AI || 'true') === 'true';
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
@@ -103,7 +103,7 @@ Nếu có thông tin FAQ liên quan, ưu tiên sử dụng.`;
   return { answer, source: 'ai' };
 }
 
-exports.ask = async (req, res, next) => {
+export const ask = async (req, res, next) => {
   try {
     const { message = '' } = req.body || {};
     const q = String(message || '').trim();

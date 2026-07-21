@@ -1,7 +1,7 @@
-const express = require('express');
-const { check } = require('express-validator');
-const { protect, admin } = require('../middleware/authMiddleware');
-const {
+import express from 'express';
+import { check } from 'express-validator';
+import { protect, admin } from '../middleware/authMiddleware.js';
+import {
   getMovieShowtimes,
   getTheaterMovies,
   getNowShowingMovies,
@@ -10,7 +10,7 @@ const {
   updateShowtime,
   deleteShowtime,
   getShowtimeDetails
-} = require('../controllers/showtimeController');
+} from '../controllers/showtimeController.js';
 
 const router = express.Router();
 
@@ -59,4 +59,4 @@ router.put(
 // @access  Private/Admin
 router.delete('/:id', deleteShowtime);
 
-module.exports = router;
+export default router;

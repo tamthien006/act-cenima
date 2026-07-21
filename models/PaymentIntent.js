@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const bankInfoSchema = new mongoose.Schema(
   {
@@ -30,4 +30,4 @@ const paymentIntentSchema = new mongoose.Schema(
 
 paymentIntentSchema.index({ userId: 1, createdAt: -1 });
 
-module.exports = mongoose.model('PaymentIntent', paymentIntentSchema);
+export default mongoose.model('PaymentIntent', paymentIntentSchema);

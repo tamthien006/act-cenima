@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const seatSchema = new mongoose.Schema({
   code: { 
@@ -513,4 +513,4 @@ ticketSchema.index(
   }
 );
 
-module.exports = mongoose.model('Ticket', ticketSchema);
+export default mongoose.model('Ticket', ticketSchema);

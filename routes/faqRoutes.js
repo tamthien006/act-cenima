@@ -1,6 +1,6 @@
-const express = require('express');
+import express from 'express';
 const router = express.Router();
-const { listFaqs, createFaq, updateFaq, deleteFaq } = require('../controllers/faqController');
+import { listFaqs, createFaq, updateFaq, deleteFaq } from '../controllers/faqController.js';
 
 // Public search
 router.get('/', listFaqs);
@@ -10,4 +10,4 @@ router.post('/', createFaq);
 router.put('/:id', updateFaq);
 router.delete('/:id', deleteFaq);
 
-module.exports = router;
+export default router;

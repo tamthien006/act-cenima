@@ -1,7 +1,7 @@
-const Membership = require('../models/Membership');
-const mongoose = require('mongoose');
-require('../models/MembershipPointLog');
-require('../models/UserVoucher');
+import Membership from '../models/Membership.js';
+import mongoose from 'mongoose';
+import '../models/MembershipPointLog.js';
+import '../models/UserVoucher.js';
 
 // Helper: group docs by month (YYYY-MM) and count
 function groupCountByMonth(docs, dateField, outKey) {
@@ -59,7 +59,7 @@ function nextTierInfoWithMinSpent(spent) {
 
 // GET /api/v1/membership/admin/overview
 // Admin overview for membership system
-exports.getMembershipOverview = async (req, res, next) => {
+export const getMembershipOverview = async (req, res, next) => {
   try {
     const MembershipPointLog = mongoose.model('MembershipPointLog');
     const UserVoucher = mongoose.model('UserVoucher');

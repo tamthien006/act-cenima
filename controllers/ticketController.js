@@ -1,23 +1,23 @@
-const Ticket = require('../models/Ticket');
-const Schedule = require('../models/Schedule');
-const User = require('../models/User');
-const Promotion = require('../models/Promotion');
-const Voucher = require('../models/Voucher');
-const UserVoucher = require('../models/UserVoucher');
-const Combo = require('../models/Combo');
-const Room = require('../models/Room');
-const PaymentSettings = require('../models/PaymentSettings');
-const PaymentIntent = require('../models/PaymentIntent');
+import Ticket from '../models/Ticket.js';
+import Schedule from '../models/Schedule.js';
+import User from '../models/User.js';
+import Promotion from '../models/Promotion.js';
+import Voucher from '../models/Voucher.js';
+import UserVoucher from '../models/UserVoucher.js';
+import Combo from '../models/Combo.js';
+import Room from '../models/Room.js';
+import PaymentSettings from '../models/PaymentSettings.js';
+import PaymentIntent from '../models/PaymentIntent.js';
 
-const crypto = require('crypto');
-const mongoose = require('mongoose');
+import crypto from 'crypto';
+import mongoose from 'mongoose';
 
-const { validationResult } = require('express-validator');
+import { validationResult } from 'express-validator';
 
 // @desc    Book tickets (staff/user)
 // @route   POST /api/v1/tickets or /api/v1/tickets/book
 // @access  Private
-exports.bookTickets = async (req, res, next) => {
+export const bookTickets = async (req, res, next) => {
   try {
     const { scheduleId, seatNumbers = [], payment = { method: 'cash' } } = req.body;
     const comboItems = Array.isArray(req.body.combos) ? req.body.combos : (Array.isArray(req.body.comboItems) ? req.body.comboItems : []);
@@ -185,7 +185,7 @@ exports.bookTickets = async (req, res, next) => {
 // @desc    Lấy QR check-in cho vé đã thanh toán
 // @route   GET /api/v1/tickets/:id/qr
 // @access  Private (owner/admin/staff)
-exports.getTicketQr = async (req, res, next) => {
+export const getTicketQr = async (req, res, next) => {
   try {
     const ticket = await Ticket.findById(req.params.id).lean();
     if (!ticket) {
@@ -221,7 +221,7 @@ exports.getTicketQr = async (req, res, next) => {
 };
 // @route   GET /api/v1/tickets
 // @access  Private (staff/admin)
-exports.getTickets = async (req, res, next) => {
+export const getTickets = async (req, res, next) => {
   try {
     const { status, userId, ticketId, scheduleId, fromDate, toDate, page = 1, limit = 20 } = req.query;
     const query = {};
@@ -317,7 +317,7 @@ exports.getTickets = async (req, res, next) => {
 
 // @route   GET /api/v1/tickets/me
 // @access  Private
-exports.getMyTickets = async (req, res, next) => {
+export const getMyTickets = async (req, res, next) => {
   try {
     const { status, page = 1, limit = 10 } = req.query;
     const userId = String(req.user.id);
@@ -379,7 +379,7 @@ exports.getMyTickets = async (req, res, next) => {
 
 // @route   GET /api/v1/tickets/:userId
 // @access  Private
-exports.getUserTickets = async (req, res, next) => {
+export const getUserTickets = async (req, res, next) => {
   try {
     const { status, page = 1, limit = 10 } = req.query;
     const userId = req.params.userId;
@@ -424,7 +424,7 @@ exports.getUserTickets = async (req, res, next) => {
   }
 };
 
-exports.cancelTicket = async (req, res, next) => {
+export const cancelTicket = async (req, res, next) => {
   const session = await Ticket.startSession();
   session.startTransaction();
   try {
@@ -492,7 +492,7 @@ exports.cancelTicket = async (req, res, next) => {
   }
 };
 
-exports.changeSeats = async (req, res, next) => {
+export const changeSeats = async (req, res, next) => {
   const session = await Ticket.startSession();
   session.startTransaction();
   try {
@@ -559,7 +559,7 @@ exports.changeSeats = async (req, res, next) => {
   }
 };
 
-exports.applyVoucher = async (req, res, next) => {
+export const applyVoucher = async (req, res, next) => {
   const session = await Ticket.startSession();
   session.startTransaction();
   try {
@@ -665,7 +665,7 @@ exports.applyVoucher = async (req, res, next) => {
   }
 };
 
-exports.addCombo = async (req, res, next) => {
+export const addCombo = async (req, res, next) => {
   const session = await Ticket.startSession();
   session.startTransaction();
   try {
@@ -714,7 +714,7 @@ exports.addCombo = async (req, res, next) => {
   }
 };
 
-exports.checkinByQrCode = async (req, res, next) => {
+export const checkinByQrCode = async (req, res, next) => {
   try {
     if (!['admin', 'staff'].includes(req.user.role)) {
       return res.status(403).json({ success: false, message: 'Chỉ nhân viên hoặc quản trị mới được check-in vé' });
@@ -776,7 +776,7 @@ exports.checkinByQrCode = async (req, res, next) => {
 // @desc    Xác minh QR vé và check-in
 // @route   POST /api/v1/tickets/verify-qr
 // @access  Private (staff/admin)
-exports.verifyTicketQr = async (req, res, next) => {
+export const verifyTicketQr = async (req, res, next) => {
   try {
     if (!['admin', 'staff'].includes(req.user.role)) {
       return res.status(403).json({ success: false, message: 'Chỉ nhân viên hoặc quản trị mới được quét QR' });

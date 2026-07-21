@@ -1,6 +1,6 @@
-const express = require('express');
-const { protect, admin } = require('../middleware/authMiddleware');
-const { listTiers, createTier, updateTier, deleteTier } = require('../controllers/membershipTierAdminController');
+import express from 'express';
+import { protect, admin } from '../middleware/authMiddleware.js';
+import { listTiers, createTier, updateTier, deleteTier } from '../controllers/membershipTierAdminController.js';
 
 const router = express.Router();
 
@@ -11,4 +11,4 @@ router.post('/', createTier);
 router.put('/:id', updateTier);
 router.delete('/:id', deleteTier);
 
-module.exports = router;
+export default router;

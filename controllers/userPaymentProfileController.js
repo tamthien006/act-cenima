@@ -1,4 +1,4 @@
-const UserPaymentProfile = require('../models/UserPaymentProfile');
+import UserPaymentProfile from '../models/UserPaymentProfile.js';
 
 function isOwnerOrAdmin(req, targetUserId) {
   const user = req.user || {};
@@ -8,7 +8,7 @@ function isOwnerOrAdmin(req, targetUserId) {
   return uid === String(targetUserId || '');
 }
 
-exports.getPaymentMethods = async (req, res, next) => {
+export const getPaymentMethods = async (req, res, next) => {
   try {
     const { id } = req.params;
     if (!isOwnerOrAdmin(req, id)) {
@@ -22,7 +22,7 @@ exports.getPaymentMethods = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-exports.updatePaymentMethods = async (req, res, next) => {
+export const updatePaymentMethods = async (req, res, next) => {
   try {
     const { id } = req.params;
     if (!isOwnerOrAdmin(req, id)) {
@@ -45,7 +45,7 @@ exports.updatePaymentMethods = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-exports.getBanks = async (req, res, next) => {
+export const getBanks = async (req, res, next) => {
   try {
     const { id } = req.params;
     if (!isOwnerOrAdmin(req, id)) {
@@ -57,7 +57,7 @@ exports.getBanks = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-exports.updateBanks = async (req, res, next) => {
+export const updateBanks = async (req, res, next) => {
   try {
     const { id } = req.params;
     if (!isOwnerOrAdmin(req, id)) {

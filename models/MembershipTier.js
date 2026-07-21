@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const membershipTierSchema = new mongoose.Schema(
   {
@@ -14,4 +14,4 @@ const membershipTierSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model('MembershipTier', membershipTierSchema);
+export default mongoose.model('MembershipTier', membershipTierSchema);

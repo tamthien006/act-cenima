@@ -1,7 +1,7 @@
-const express = require('express');
-const { check } = require('express-validator');
-const { protect, admin } = require('../middleware/authMiddleware');
-const {
+import express from 'express';
+import { check } from 'express-validator';
+import { protect, admin } from '../middleware/authMiddleware.js';
+import {
   getVouchersAdmin,
   createVoucherAdmin,
   updateVoucherAdmin,
@@ -10,7 +10,7 @@ const {
   getMyVouchers,
   useVoucher,
   getRedeemableVouchers
-} = require('../controllers/voucherController');
+} from '../controllers/voucherController.js';
 
 const router = express.Router();
 
@@ -95,4 +95,4 @@ router.post(
   useVoucher
 );
 
-module.exports = router;
+export default router;

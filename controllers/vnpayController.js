@@ -1,14 +1,14 @@
-const crypto = require('crypto');
-const qs = require('qs');
-const PaymentIntent = require('../models/PaymentIntent');
-const PaymentSettings = require('../models/PaymentSettings');
-const Ticket = require('../models/Ticket');
-const Payment = require('../models/Payment');
-const Membership = require('../models/Membership');
+import crypto from 'crypto';
+import qs from 'qs';
+import PaymentIntent from '../models/PaymentIntent.js';
+import PaymentSettings from '../models/PaymentSettings.js';
+import Ticket from '../models/Ticket.js';
+import Payment from '../models/Payment.js';
+import Membership from '../models/Membership.js';
 let TicketHistory;
-try { TicketHistory = require('../models/TicketHistory'); } catch (_) {}
+try { TicketHistory = (await import('../models/TicketHistory.js')).default; } catch (_) {}
 let UserVoucher;
-try { UserVoucher = require('../models/UserVoucher'); } catch (_) {}
+try { UserVoucher = (await import('../models/UserVoucher.js')).default; } catch (_) {}
 
 function getClientIp(req) {
   let ipAddress =
@@ -74,7 +74,7 @@ function generateTicketQrPayload(ticket, paymentAmount) {
 }
 
  
-exports.createVnpayPayment = async (req, res, next) => {
+export const createVnpayPayment = async (req, res, next) => {
   try {
     const { ticketId } = req.body || {};
     const userId = req.user.id;
@@ -201,7 +201,7 @@ exports.createVnpayPayment = async (req, res, next) => {
 };
 
 // GET /api/v1/payments/vnpay/ipn
-exports.vnpayIpn = async (req, res) => {
+export const vnpayIpn = async (req, res) => {
   const vnpParams = { ...req.query };
   const secureHash = vnpParams['vnp_SecureHash'];
   const secureHashType = vnpParams['vnp_SecureHashType'];
@@ -369,7 +369,7 @@ exports.vnpayIpn = async (req, res) => {
 };
 
 // GET /api/v1/payments/vnpay/return
-exports.vnpayReturn = async (req, res) => {
+export const vnpayReturn = async (req, res) => {
   const vnpParams = { ...req.query };
   const secureHash = vnpParams['vnp_SecureHash'];
   delete vnpParams['vnp_SecureHash'];
@@ -414,7 +414,7 @@ exports.vnpayReturn = async (req, res) => {
 
 // POST /api/v1/payments/fake-card/confirm
 // Body: { ticketId }
-exports.confirmFakeCardPayment = async (req, res) => {
+export const confirmFakeCardPayment = async (req, res) => {
   try {
     const { ticketId } = req.body || {};
     const userId = req.user && req.user.id;

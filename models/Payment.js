@@ -1,5 +1,5 @@
-const mongoose = require('mongoose');
-const Ticket = require("./Ticket");
+import mongoose from 'mongoose';
+import Ticket from "./Ticket.js";
 const paymentSchema = new mongoose.Schema(
   {
     ticketId: { 
@@ -137,7 +137,7 @@ paymentSchema.pre('save', function(next) {
 });
 
 // Static method to get payment summary
-getPaymentSummary = async function(startDate, endDate) {
+paymentSchema.statics.getPaymentSummary = async function(startDate, endDate) {
   const Payment = this;
   
   const match = {};
@@ -211,4 +211,4 @@ paymentSchema.statics.processRefund = async function(paymentId, userId, reason =
   return payment;
 };
 
-module.exports = mongoose.model('Payment', paymentSchema);
+export default mongoose.model('Payment', paymentSchema);

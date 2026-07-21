@@ -1,8 +1,8 @@
-const express = require('express');
+import express from 'express';
 const router = express.Router();
-const helpController = require('../controllers/helpController');
+import { ask } from '../controllers/helpController.js';
 
 // Ask help: tries FAQ first, then AI fallback
-router.post('/ask', helpController.ask);
+router.post('/ask', ask);
 
-module.exports = router;
+export default router;

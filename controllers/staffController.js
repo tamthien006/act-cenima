@@ -1,8 +1,8 @@
-const mongoose = require('mongoose');
-const Payment = require('../models/Payment');
-const Ticket = require('../models/Ticket');
-const Schedule = require('../models/Schedule');
-const Room = require('../models/Room');
+import mongoose from 'mongoose';
+import Payment from '../models/Payment.js';
+import Ticket from '../models/Ticket.js';
+import Schedule from '../models/Schedule.js';
+import Room from '../models/Room.js';
 
 const parseDateRange = (from, to) => {
   const end = to ? new Date(to) : new Date();
@@ -18,7 +18,7 @@ const parseDateRange = (from, to) => {
 // @route   GET /api/v1/staff/stats/trends
 // @access  Private/Staff
 // Query: from=YYYY-MM-DD, to=YYYY-MM-DD, cinemaId
-exports.getStaffTrends = async (req, res, next) => {
+export const getStaffTrends = async (req, res, next) => {
   try {
     const { from, to, cinemaId } = req.query;
     const { start, end } = parseDateRange(from, to);
@@ -79,7 +79,7 @@ exports.getStaffTrends = async (req, res, next) => {
 // @route   GET /api/v1/staff/schedules
 // @access  Private/Staff
 // Query: date(optional YYYY-MM-DD), from(optional ISO), to(optional ISO), cinemaId, movieId, roomId, page, limit
-exports.getStaffSchedules = async (req, res, next) => {
+export const getStaffSchedules = async (req, res, next) => {
   try {
     const { date, from, to, cinemaId, movieId, roomId, page = 1, limit = 20, showStatus = 'all' } = req.query;
     const pageNum = Math.max(1, parseInt(page) || 1);
@@ -158,7 +158,7 @@ exports.getStaffSchedules = async (req, res, next) => {
   }
 };
 
-exports.getStaffStats = async (req, res, next) => {
+export const getStaffStats = async (req, res, next) => {
   try {
     const { from, to, cinemaId } = req.query;
     const { start, end } = parseDateRange(from, to);
@@ -220,7 +220,7 @@ exports.getStaffStats = async (req, res, next) => {
   }
 };
 
-exports.getTodaySchedules = async (req, res, next) => {
+export const getTodaySchedules = async (req, res, next) => {
   try {
     const { cinemaId } = req.query;
     const now = new Date();

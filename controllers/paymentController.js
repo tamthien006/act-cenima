@@ -1,9 +1,9 @@
-const Payment = require('../models/Payment');
-const Ticket = require('../models/Ticket');
-const Schedule = require('../models/Schedule');
-const { validationResult } = require('express-validator');
+import Payment from '../models/Payment.js';
+import Ticket from '../models/Ticket.js';
+import Schedule from '../models/Schedule.js';
+import { validationResult } from 'express-validator';
 
-exports.processPayment = async (req, res, next) => {
+export const processPayment = async (req, res, next) => {
   try {
     const { ticketId, paymentMethod, paymentDetails } = req.body;
     const userId = req.user.id;
@@ -104,7 +104,7 @@ exports.processPayment = async (req, res, next) => {
     return next(err);
   }
 };
-exports.getPaymentHistory = async (req, res, next) => {
+export const getPaymentHistory = async (req, res, next) => {
 try {
 const { userId, ticketId, status, startDate, endDate, page = 1, limit = 10 } = req.query;
 const query = {};
@@ -178,7 +178,7 @@ data: formattedPayments
 next(err);
 }
 };
-exports.getPaymentById = async (req, res, next) => {
+export const getPaymentById = async (req, res, next) => {
   try {
     const payment = await Payment.findById(req.params.id)
       .populate('userId', 'name email')
@@ -236,7 +236,7 @@ exports.getPaymentById = async (req, res, next) => {
   }
 };
 
-exports.processRefund = async (req, res, next) => {
+export const processRefund = async (req, res, next) => {
   const session = await Payment.startSession();
   session.startTransaction();
   try {

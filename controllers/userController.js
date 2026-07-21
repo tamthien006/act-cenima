@@ -1,14 +1,14 @@
-const User = require('../models/User');
-const jwt = require('jsonwebtoken');
-const bcrypt = require('bcryptjs');
-const { validationResult } = require('express-validator');
+import User from '../models/User.js';
+import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
+import { validationResult } from 'express-validator';
 
  
 
 // @desc    Get all staff users (Admin)
 // @route   GET /api/v1/auth/staff
 // @access  Private/Admin
-exports.getStaffUsers = async (req, res, next) => {
+export const getStaffUsers = async (req, res, next) => {
   try {
     const users = await User.find({ role: 'staff' }).select('-password');
     return res.status(200).json({
@@ -28,7 +28,7 @@ exports.getStaffUsers = async (req, res, next) => {
 // @desc    Lock/Unlock a staff user (Admin)
 // @route   PUT /api/users/staff/:id/lock
 // @access  Private/Admin
-exports.lockStaffUser = async (req, res, next) => {
+export const lockStaffUser = async (req, res, next) => {
   try {
     const user = await User.findById(req.params.id);
 
@@ -68,7 +68,7 @@ exports.lockStaffUser = async (req, res, next) => {
 // @desc    Authenticate user & get token
 // @route   POST /api/users/login
 // @access  Public
-exports.login = async (req, res, next) => {
+export const login = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -148,7 +148,7 @@ exports.login = async (req, res, next) => {
 // @desc    Get user profile
 // @route   GET /api/users/me
 // @access  Private
-exports.getProfile = async (req, res, next) => {
+export const getProfile = async (req, res, next) => {
   try {
     const user = await User.findById(req.user.id).select('-password');
 
@@ -184,7 +184,7 @@ exports.getProfile = async (req, res, next) => {
 // @desc    Update user profile
 // @route   PUT /api/users/me
 // @access  Private
-exports.updateProfile = async (req, res, next) => {
+export const updateProfile = async (req, res, next) => {
   try {
     const { name, phone } = req.body;
     
@@ -219,7 +219,7 @@ exports.updateProfile = async (req, res, next) => {
 // @desc    Change user password
 // @route   PUT /api/users/me/password
 // @access  Private
-exports.changePassword = async (req, res, next) => {
+export const changePassword = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -270,7 +270,7 @@ exports.changePassword = async (req, res, next) => {
 // @desc    Get all users (Admin)
 // @route   GET /api/users
 // @access  Private/Admin
-exports.getUsers = async (req, res, next) => {
+export const getUsers = async (req, res, next) => {
   try {
     const users = await User.find().select('-password');
     
@@ -291,7 +291,7 @@ exports.getUsers = async (req, res, next) => {
 // @desc    Get user by ID (Admin)
 // @route   GET /api/users/:id
 // @access  Private/Admin
-exports.getUserById = async (req, res, next) => {
+export const getUserById = async (req, res, next) => {
   try {
     const user = await User.findById(req.params.id).select('-password');
     
@@ -324,7 +324,7 @@ exports.getUserById = async (req, res, next) => {
 // @desc    Update user (Admin)
 // @route   PUT /api/users/:id
 // @access  Private/Admin
-exports.updateUser = async (req, res, next) => {
+export const updateUser = async (req, res, next) => {
   try {
     const { name, email, role, phone, isActive } = req.body;
 
@@ -369,7 +369,7 @@ exports.updateUser = async (req, res, next) => {
 // @desc    Ban user (Admin) - thay cho xóa hẳn
 // @route   DELETE /api/users/:id
 // @access  Private/Admin
-exports.deleteUser = async (req, res, next) => {
+export const deleteUser = async (req, res, next) => {
   try {
     const user = await User.findById(req.params.id);
     
@@ -434,7 +434,7 @@ exports.deleteUser = async (req, res, next) => {
 // @desc    Register user
 // @route   POST /api/register
 // @access  Public
-exports.register = async (req, res, next) => {
+export const register = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -486,7 +486,7 @@ exports.register = async (req, res, next) => {
 // @desc    Create staff user (Admin)
 // @route   POST /api/staff
 // @access  Private/Admin
-exports.createStaff = async (req, res, next) => {
+export const createStaff = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {

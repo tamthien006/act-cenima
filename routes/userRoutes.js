@@ -11,7 +11,9 @@ import {
   getUserById,
   updateUser,
   deleteUser,
-  createStaff
+  createStaff,
+  getStaffUsers,
+  lockStaffUser
 } from '../controllers/userController.js';
 
 const router = express.Router();

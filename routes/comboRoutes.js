@@ -1,14 +1,14 @@
-const express = require('express');
-const { check } = require('express-validator');
-const { protect, admin } = require('../middleware/authMiddleware');
-const {
-getCombos,
-getComboById,
-createCombo,
-updateCombo,
-deleteCombo,
-getAvailableCombos
-} = require('../controllers/comboController');
+import express from 'express';
+import { check } from 'express-validator';
+import { protect, admin } from '../middleware/authMiddleware.js';
+import {
+  getCombos,
+  getComboById,
+  createCombo,
+  updateCombo,
+  deleteCombo,
+  getAvailableCombos
+} from '../controllers/comboController.js';
 const router = express.Router();
 router.get('/', getCombos);
 router.get('/available', getAvailableCombos);
@@ -49,4 +49,4 @@ check('applicableCinemas', 'Applicable cinemas must be an array of cinema IDs').
 updateCombo
 );
 router.delete('/:id', deleteCombo);
-module.exports = router;
+export default router;

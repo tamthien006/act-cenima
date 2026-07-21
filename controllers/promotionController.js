@@ -1,11 +1,11 @@
-const Promotion = require('../models/Promotion');
-const Ticket = require('../models/Ticket');
-const { validationResult } = require('express-validator');
+import Promotion from '../models/Promotion.js';
+import Ticket from '../models/Ticket.js';
+import { validationResult } from 'express-validator';
 
 // @desc    Get active promotions
 // @route   GET /api/v1/promotions/active
 // @access  Public
-exports.getActivePromotions = async (req, res, next) => {
+export const getActivePromotions = async (req, res, next) => {
   try {
     const currentDate = new Date();
     const { applicableTo } = req.query || {};
@@ -35,7 +35,7 @@ exports.getActivePromotions = async (req, res, next) => {
   }
 };
 
-exports.getPromotions = async (req, res, next) => {
+export const getPromotions = async (req, res, next) => {
   try {
     const { status, type, applicableTo, page = 1, limit = 10 } = req.query;
 
@@ -81,34 +81,7 @@ exports.getPromotions = async (req, res, next) => {
   }
 };
 
-exports.getActivePromotions = async (req, res, next) => {
-try {
-const now = new Date();
-const query = {
-isActive: true,
-startDate: { $lte: now },
-endDate: { $gte: now }
-};
-// Filter out promotions that have reached max uses
-const allPromotions = await Promotion.find(query)
-.sort({ startDate: -1, createdAt: -1 });
-// Filter promotions that haven't reached max uses
-const promotions = allPromotions.filter(promo => {
-if (promo.maxUses && promo.currentUses >= promo.maxUses) {
-return false;
-}
-return true;
-});
-res.status(200).json({
-success: true,
-count: promotions.length,
-data: promotions
-});
-} catch (err) {
-next(err);
-}
-};
-exports.getPromotionById = async (req, res, next) => {
+export const getPromotionById = async (req, res, next) => {
 try {
 const promotion = await Promotion.findById(req.params.id);
 if (!promotion) {
@@ -126,7 +99,7 @@ next(err);
 }
 };
 
-exports.createPromotion = async (req, res, next) => {
+export const createPromotion = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -164,7 +137,7 @@ exports.createPromotion = async (req, res, next) => {
   }
 };
 
-exports.updatePromotion = async (req, res, next) => {
+export const updatePromotion = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -207,7 +180,7 @@ exports.updatePromotion = async (req, res, next) => {
   }
 };
 
-exports.deletePromotion = async (req, res, next) => {
+export const deletePromotion = async (req, res, next) => {
   try {
     const promotion = await Promotion.findById(req.params.id);
     if (!promotion) {
@@ -244,7 +217,7 @@ exports.deletePromotion = async (req, res, next) => {
   }
 };
 
-exports.getPromotionStats = async (req, res, next) => {
+export const getPromotionStats = async (req, res, next) => {
   try {
     const promo = await Promotion.findById(req.params.id).lean();
     if (!promo) {
@@ -276,7 +249,7 @@ exports.getPromotionStats = async (req, res, next) => {
   }
 };
 
-exports.getPromotionOverview = async (req, res, next) => {
+export const getPromotionOverview = async (req, res, next) => {
   try {
     const { from, to, limit = 5 } = req.query;
     const match = {
@@ -315,7 +288,7 @@ exports.getPromotionOverview = async (req, res, next) => {
   }
 };
 
-exports.validatePromotion = async (req, res, next) => {
+export const validatePromotion = async (req, res, next) => {
 try {
 const { code } = req.params;
 const { userId, movieId, totalAmount } = req.query;

@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const scheduleSchema = new mongoose.Schema(
   {
@@ -209,4 +209,4 @@ scheduleSchema.statics.getAvailableSlots = async function(roomId, date, duration
   return availableSlots;
 };
 
-module.exports = mongoose.model('Schedule', scheduleSchema);
+export default mongoose.model('Schedule', scheduleSchema);

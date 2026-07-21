@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const voucherSchema = new mongoose.Schema({
   code: {
@@ -148,4 +148,4 @@ voucherSchema.methods.markAsUsed = function(userId, orderId) {
 
 const Voucher = mongoose.model('Voucher', voucherSchema);
 
-module.exports = Voucher;
+export default Voucher;

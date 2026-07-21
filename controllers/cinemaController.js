@@ -1,6 +1,7 @@
-const Cinema = require('../models/Cinema');
-const { validationResult } = require('express-validator');
-exports.getCinemas = async (req, res, next) => {
+import Cinema from '../models/Cinema.js';
+import { validationResult } from 'express-validator';
+
+export const getCinemas = async (req, res, next) => {
 try {
 const { location, facilities, page = 1, limit = 10 } = req.query;
 const query = {};
@@ -30,7 +31,7 @@ data: cinemas
 next(err);
 }
 };
-exports.getCinema = async (req, res, next) => {
+export const getCinema = async (req, res, next) => {
 try {
 const cinema = await Cinema.findById(req.params.id);
 if (!cinema) {
@@ -47,7 +48,7 @@ data: cinema
 next(err);
 }
 };
-exports.createCinema = async (req, res, next) => {
+export const createCinema = async (req, res, next) => {
 try {
 const errors = validationResult(req);
 if (!errors.isEmpty()) {
@@ -65,7 +66,7 @@ data: cinema
 next(err);
 }
 };
-exports.updateCinema = async (req, res, next) => {
+export const updateCinema = async (req, res, next) => {
 try {
 const errors = validationResult(req);
 if (!errors.isEmpty()) {
@@ -93,7 +94,7 @@ data: cinema
 next(err);
 }
 };
-exports.deleteCinema = async (req, res, next) => {
+export const deleteCinema = async (req, res, next) => {
 try {
 const cinema = await Cinema.findById(req.params.id);
 if (!cinema) {

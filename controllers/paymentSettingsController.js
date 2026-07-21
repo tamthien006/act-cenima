@@ -1,11 +1,11 @@
-const PaymentSettings = require('../models/PaymentSettings');
-const { validationResult } = require('express-validator');
+import PaymentSettings from '../models/PaymentSettings.js';
+import { validationResult } from 'express-validator';
 
 // GET /api/v1/settings/payment
 // Logic: nếu có cinemaId -> lấy theo cinema (scope=cinema, cinemaId)
 // Nếu không có hoặc không tìm thấy -> fallback global
 // Không bao giờ trả sai record; không báo lỗi khi global tồn tại/thiếu
-exports.getPaymentSettings = async (req, res, next) => {
+export const getPaymentSettings = async (req, res, next) => {
   try {
     const cinemaId = req.query.cinemaId;
     let doc = null;
@@ -46,7 +46,7 @@ exports.getPaymentSettings = async (req, res, next) => {
 
 // PUT /api/v1/settings/payment (Admin)
 // Cho phép cập nhật global hoặc cinema-scoped (nếu body.scope='cinema' và có cinemaId)
-exports.updatePaymentSettings = async (req, res, next) => {
+export const updatePaymentSettings = async (req, res, next) => {
   try {
     const scope = (req.body.scope === 'cinema') ? 'cinema' : 'global';
     const cinemaId = scope === 'cinema' ? req.body.cinemaId : undefined;

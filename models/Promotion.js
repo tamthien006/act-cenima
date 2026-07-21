@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const promotionSchema = new mongoose.Schema(
   {
@@ -254,4 +254,4 @@ promotionSchema.methods.incrementUsage = async function() {
   return this.save();
 };
 
-module.exports = mongoose.model('Promotion', promotionSchema);
+export default mongoose.model('Promotion', promotionSchema);

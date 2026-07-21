@@ -1,13 +1,13 @@
-const express = require('express');
-const { check } = require('express-validator');
-const { protect } = require('../middleware/authMiddleware');
-const {
-getMovieReviews,
-addReview,
-updateReview,
-deleteReview,
-getUserReviews
-} = require('../controllers/reviewController');
+import express from 'express';
+import { check } from 'express-validator';
+import { protect } from '../middleware/authMiddleware.js';
+import {
+  getMovieReviews,
+  addReview,
+  updateReview,
+  deleteReview,
+  getUserReviews
+} from '../controllers/reviewController.js';
 const router = express.Router();
 router.get('/movies/:movieId/reviews', getMovieReviews);
 router.post(
@@ -35,4 +35,4 @@ updateReview
 );
 router.delete('/:id', protect, deleteReview);
 router.get('/users/:userId/reviews', protect, getUserReviews);
-module.exports = router;
+export default router;

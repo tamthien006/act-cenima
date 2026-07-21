@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const comboItemSchema = new mongoose.Schema({
   name: {
@@ -268,4 +268,4 @@ comboSchema.index({
   tags: 'text'
 });
 
-module.exports = mongoose.model('Combo', comboSchema);
+export default mongoose.model('Combo', comboSchema);

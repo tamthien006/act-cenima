@@ -1,14 +1,14 @@
-const Voucher = require('../models/Voucher');
-const { validationResult } = require('express-validator');
-const Membership = require('../models/Membership');
-const mongoose = require('mongoose');
-require('../models/MembershipPointLog');
-const UserVoucher = require('../models/UserVoucher');
+import Voucher from '../models/Voucher.js';
+import { validationResult } from 'express-validator';
+import Membership from '../models/Membership.js';
+import mongoose from 'mongoose';
+import '../models/MembershipPointLog.js';
+import UserVoucher from '../models/UserVoucher.js';
 
 // @desc    Admin: List vouchers
 // @route   GET /api/v1/vouchers
 // @access  Private/Admin
-exports.getVouchersAdmin = async (req, res, next) => {
+export const getVouchersAdmin = async (req, res, next) => {
   try {
     const { page = 1, limit = 10, q } = req.query;
     const query = {};
@@ -38,7 +38,7 @@ exports.getVouchersAdmin = async (req, res, next) => {
 // @desc    Admin: Create voucher
 // @route   POST /api/v1/vouchers
 // @access  Private/Admin
-exports.createVoucherAdmin = async (req, res, next) => {
+export const createVoucherAdmin = async (req, res, next) => {
   try {
     const { validationResult } = require('express-validator');
     const errors = validationResult(req);
@@ -61,7 +61,7 @@ exports.createVoucherAdmin = async (req, res, next) => {
 // @desc    Admin: Update voucher
 // @route   PUT /api/v1/vouchers/:id
 // @access  Private/Admin
-exports.updateVoucherAdmin = async (req, res, next) => {
+export const updateVoucherAdmin = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -87,7 +87,7 @@ exports.updateVoucherAdmin = async (req, res, next) => {
 // @desc    Admin: Delete voucher
 // @route   DELETE /api/v1/vouchers/:id
 // @access  Private/Admin
-exports.deleteVoucherAdmin = async (req, res, next) => {
+export const deleteVoucherAdmin = async (req, res, next) => {
   try {
     const id = req.params.id;
     const voucher = await Voucher.findById(id);
@@ -100,7 +100,7 @@ exports.deleteVoucherAdmin = async (req, res, next) => {
 // @desc    Redeem a voucher
 // @route   POST /api/v1/vouchers/redeem
 // @access  Private
-exports.redeemVoucher = async (req, res, next) => {
+export const redeemVoucher = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -197,7 +197,7 @@ exports.redeemVoucher = async (req, res, next) => {
 // @desc    Get vouchers available to redeem by points
 // @route   GET /api/v1/vouchers/redeemable
 // @access  Private
-exports.getRedeemableVouchers = async (req, res, next) => {
+export const getRedeemableVouchers = async (req, res, next) => {
   try {
     const userId = req.user.id;
     const now = new Date();
@@ -233,7 +233,7 @@ exports.getRedeemableVouchers = async (req, res, next) => {
 // @desc    Get user's vouchers
 // @route   GET /api/v1/vouchers/my
 // @access  Private
-exports.getMyVouchers = async (req, res, next) => {
+export const getMyVouchers = async (req, res, next) => {
   try {
     const userId = req.user.id;
     const currentDate = new Date();
@@ -291,7 +291,7 @@ exports.getMyVouchers = async (req, res, next) => {
 // @desc    Use a voucher
 // @route   POST /api/v1/vouchers/use
 // @access  Private
-exports.useVoucher = async (req, res, next) => {
+export const useVoucher = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {

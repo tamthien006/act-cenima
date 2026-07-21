@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const seatSchema = new mongoose.Schema({
   code: { 
@@ -182,4 +182,4 @@ roomSchema.pre('remove', async function(next) {
 // Compound index to ensure unique room names within a theater
 roomSchema.index({ cinemaId: 1, name: 1 }, { unique: true });
 
-module.exports = mongoose.model('Room', roomSchema);
+export default mongoose.model('Room', roomSchema);

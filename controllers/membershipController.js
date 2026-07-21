@@ -1,6 +1,6 @@
-const Membership = require('../models/Membership');
-const mongoose = require('mongoose');
-require('../models/MembershipPointLog');
+import Membership from '../models/Membership.js';
+import mongoose from 'mongoose';
+import '../models/MembershipPointLog.js';
 
 // Local thresholds (sync with Membership model)
 const TIERS = [
@@ -19,7 +19,7 @@ function nextTierInfo(spent) {
   return { nextTier: null, needMore: 0 };
 }
 
-exports.getMyMembership = async (req, res, next) => {
+export const getMyMembership = async (req, res, next) => {
   try {
     let uid = req.user && (req.user._id || req.user.id);
     if (req.query.userId) uid = req.query.userId;
@@ -46,7 +46,7 @@ exports.getMyMembership = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-exports.getMyPointHistory = async (req, res, next) => {
+export const getMyPointHistory = async (req, res, next) => {
   try {
     let uid = req.user && (req.user._id || req.user.id);
     if (req.query.userId) uid = req.query.userId;

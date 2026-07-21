@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const supportRequestSchema = new mongoose.Schema({
   user: {
@@ -36,4 +36,4 @@ const supportRequestSchema = new mongoose.Schema({
   timestamps: true,
 });
 
-module.exports = mongoose.model('SupportRequest', supportRequestSchema);
+export default mongoose.model('SupportRequest', supportRequestSchema);

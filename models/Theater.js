@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const theaterSchema = new mongoose.Schema({
   name: {
@@ -100,4 +100,4 @@ theaterSchema.statics.getNearbyTheaters = function(lng, lat, maxDistance = 10000
   }).select('-__v -createdAt -updatedAt');
 };
 
-module.exports = mongoose.model('Theater', theaterSchema);
+export default mongoose.model('Theater', theaterSchema);

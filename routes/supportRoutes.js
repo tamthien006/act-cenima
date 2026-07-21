@@ -1,18 +1,23 @@
-const express = require('express');
+import express from 'express';
 const router = express.Router();
-const { protect, admin, staff } = require('../middleware/authMiddleware');
-const supportController = require('../controllers/supportController');
+import { protect, admin, staff } from '../middleware/authMiddleware.js';
+import {
+  createSupportRequest,
+  getMySupportRequests,
+  getAllSupportRequests,
+  replySupportRequest
+} from '../controllers/supportController.js';
 
 // User creates a support request
-router.post('/', protect, supportController.createSupportRequest);
+router.post('/', protect, createSupportRequest);
 
 // User fetches own support requests
-router.get('/my', protect, supportController.getMySupportRequests);
+router.get('/my', protect, getMySupportRequests);
 
 // Admin/staff: list all support requests
-router.get('/admin', protect, staff, supportController.getAllSupportRequests);
+router.get('/admin', protect, staff, getAllSupportRequests);
 
 // Admin/staff: reply to a support request
-router.post('/:id/reply', protect, staff, supportController.replySupportRequest);
+router.post('/:id/reply', protect, staff, replySupportRequest);
 
-module.exports = router;
+export default router;

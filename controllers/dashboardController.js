@@ -1,15 +1,15 @@
-const Ticket = require('../models/Ticket');
-const Movie = require('../models/Movie');
-const Payment = require('../models/Payment');
-const {
+import Ticket from '../models/Ticket.js';
+import Movie from '../models/Movie.js';
+import Payment from '../models/Payment.js';
+import {
   startOfDay,
   endOfDay,
   subDays,
   format
-} = require('date-fns');
+} from 'date-fns';
 
 // Doanh thu theo thời gian + tổng quan
-exports.getRevenueStats = async (req, res, next) => {
+export const getRevenueStats = async (req, res, next) => {
   try {
     const { from, to, groupBy = 'day' } = req.query;
     const endDate = to ? new Date(to) : new Date();
@@ -235,7 +235,7 @@ exports.getRevenueStats = async (req, res, next) => {
 };
 
 // Top phim (revenue/tickets)
-exports.getTopMovies = async (req, res, next) => {
+export const getTopMovies = async (req, res, next) => {
   try {
     const { by = 'revenue', limit = 10, from, to } = req.query;
     const endDate = to ? new Date(to) : new Date();
@@ -282,7 +282,7 @@ exports.getTopMovies = async (req, res, next) => {
 };
 
 // Hiệu suất rạp
-exports.getCinemaPerformance = async (req, res, next) => {
+export const getCinemaPerformance = async (req, res, next) => {
   try {
     const { from, to } = req.query;
     const endDate = to ? new Date(to) : new Date();
@@ -360,7 +360,7 @@ exports.getCinemaPerformance = async (req, res, next) => {
 };
 
 // Hoạt động người dùng
-exports.getUserActivity = async (req, res, next) => {
+export const getUserActivity = async (req, res, next) => {
   try {
     const { from, to, groupBy = 'day' } = req.query;
     const endDate = to ? new Date(to) : new Date();

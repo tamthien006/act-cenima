@@ -1,7 +1,7 @@
 import express from "express";
-import Movie from "../models/movie.model.js";
-import Order from "../models/order.model.js";
-import User from "../models/user.model.js";
+import Movie from "../models/Movie.js";
+import Booking from "../models/Booking.js";
+import User from "../models/User.js";
 
 const router = express.Router();
 
@@ -30,20 +30,20 @@ router.get("/", async (req, res) => {
     });
 
     // Hoạt động gần đây
-    const recentActivities = await Order.find()
+    const recentActivities = await Booking.find()
       .sort({ createdAt: -1 })
       .limit(5)
-      .select("total status createdAt")
+      .select("totalAmount status createdAt")
       .lean();
 
     const recentList = recentActivities.map((o) => ({
       time: o.createdAt.toLocaleString("vi-VN"),
-      message: `Đơn hàng ${o._id} – ${o.total.toLocaleString("vi-VN")}₫`,
+      message: `Đơn hàng ${o._id} – ${o.totalAmount.toLocaleString("vi-VN")}₫`,
     }));
 
     // Top rạp (ví dụ nếu có trường cinemaName)
-    const topCinemas = await Order.aggregate([
-      { $group: { _id: "$cinemaName", revenue: { $sum: "$total" } } },
+    const topCinemas = await Booking.aggregate([
+      { $group: { _id: "$theater", revenue: { $sum: "$totalAmount" } } },
       { $sort: { revenue: -1 } },
       { $limit: 5 },
     ]);

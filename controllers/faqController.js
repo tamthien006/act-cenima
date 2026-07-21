@@ -1,7 +1,7 @@
-const Faq = require('../models/Faq');
+import Faq from '../models/Faq.js';
 
 // List + search
-exports.listFaqs = async (req, res, next) => {
+export const listFaqs = async (req, res, next) => {
   try {
     const { query = '', page = 1, limit = 10 } = req.query;
     const q = String(query || '').trim();
@@ -50,7 +50,7 @@ exports.listFaqs = async (req, res, next) => {
 };
 
 // Create
-exports.createFaq = async (req, res, next) => {
+export const createFaq = async (req, res, next) => {
   try {
     const body = { ...req.body };
     if (req.user?.id) { body.createdBy = req.user.id; body.updatedBy = req.user.id; }
@@ -60,7 +60,7 @@ exports.createFaq = async (req, res, next) => {
 };
 
 // Update
-exports.updateFaq = async (req, res, next) => {
+export const updateFaq = async (req, res, next) => {
   try {
     const { id } = req.params;
     const body = { ...req.body };
@@ -72,7 +72,7 @@ exports.updateFaq = async (req, res, next) => {
 };
 
 // Delete
-exports.deleteFaq = async (req, res, next) => {
+export const deleteFaq = async (req, res, next) => {
   try {
     const { id } = req.params;
     const item = await Faq.findById(id);

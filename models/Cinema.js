@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const cinemaSchema = new mongoose.Schema(
   {
@@ -95,4 +95,4 @@ cinemaSchema.virtual('rooms', {
   justOne: false
 });
 
-module.exports = mongoose.model('Cinema', cinemaSchema);
+export default mongoose.model('Cinema', cinemaSchema);
